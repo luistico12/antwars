@@ -72,6 +72,8 @@ function startGame(){
 function atkMul(f){return SP[f.species].atk*(f.isPlayer?(1+0.2*G.upg.atk)*pwMul('atk'):DIFFS[diffKey].atk)}
 function defMul(f){return SP[f.species].def*(f.isPlayer?(1+0.2*G.upg.def)*pwMul('def'):1)}
 function strMul(t){const s=t.str;if(!s)return 1;return 1+0.4*Math.min(3,s.out||0)}
+/* Außenposten im Startgebiet stärken auch den Angriff: +20 % je Außenposten, höchstens drei zählen */
+function atkStrMul(t){const s=t&&t.str;if(!s)return 1;return 1+0.2*Math.min(3,s.out||0)}
 function defMulT(t,fromId,pt){if(t.owner<0)return 1;const f=F[t.owner];return defMul(f)*(t.isCap?1.25:1)*(SP[f.species].terr===t.terrain?1.15:1)*strMul(t,fromId)*(typeof wallMul==='function'?wallMul(t,fromId,pt):1)}
 function defPower(t,fromId,pt){return t.troops*defMulT(t,fromId,pt)}
 
@@ -112,7 +114,7 @@ function startFight(m){
   const to=m.to,f=F[m.f];
   if(isFriend(m.f,to.owner)){m.phase='join';return}
   m.phase='fight';m.ft=0;
-  m.A=m.n*atkMul(f);m.Dp=defPower(to,m.sea?null:m.from.id,m.sea?m.land:null);m.D0=to.troops;m.win=m.A>m.Dp;
+  m.A=m.n*atkMul(f)*atkStrMul(m.from);m.Dp=defPower(to,m.sea?null:m.from.id,m.sea?m.land:null);m.D0=to.troops;m.win=m.A>m.Dp;
   m.attRem=m.win?(m.A-m.Dp)/m.A:0;m.defRem=m.win?0:(m.Dp-m.A)/m.Dp;
   m.dOwner=to.owner;
 }
@@ -123,9 +125,9 @@ function resolve(m){
   const[px,py]=wpos(to);
   if(m.phase==='join'||isFriend(m.f,to.owner)){to.troops+=m.n;addFloat(px,py-22,'+'+m.n,'#9be86a');return}
   const fr=m.sea?null:m.from.id,lp=m.sea?m.land:null,dm=defMulT(to,fr,lp),mine=to.owner===0,mineAtk=m.f===0;
-  const A=m.n*atkMul(f),Dp=defPower(to,fr,lp);
+  const A=m.n*atkMul(f)*atkStrMul(m.from),Dp=defPower(to,fr,lp);
   if(A>Dp){
-    const surv=Math.max(1,Math.round((A-Dp)/atkMul(f)*0.85)),lost=Math.floor(to.troops),wasCap=to.isCap;
+    const surv=Math.max(1,Math.round((A-Dp)/(atkMul(f)*atkStrMul(m.from))*0.85)),lost=Math.floor(to.troops),wasCap=to.isCap;
     addFloat(px,py-24,'-'+lost,'#ff8a70');
     setOwner(to,m.f,surv);
     fxs.push({k:'ripple',x:px,y:py,t:0,dur:1.6,c:f.rgb});
@@ -231,7 +233,7 @@ function botThink(f){
     const send=Math.floor(avail*0.85);
     for(const ai of t.adj){const a=T[ai];if(a.owner===f.id)continue;if(f.allied&&a.owner===0)continue;
       const need=D.ratio-(a.owner===0?hs*0.1:0)-(a.owner<0?0.25:0);
-      const ratio=send*atkMul(f)/Math.max(1,defPower(a,t.id));if(ratio<need)continue;
+      const ratio=send*atkMul(f)*atkStrMul(t)/Math.max(1,defPower(a,t.id));if(ratio<need)continue;
       const sc=ratio+(a.owner<0?0.4:0)+(a.isCap?0.8:0)+(a.owner===0?0.2+hs*0.45:0)+Math.random()*0.3;
       if(sc>bs){bs=sc;best={t,a,send}}}
   }

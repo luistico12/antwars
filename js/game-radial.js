@@ -75,7 +75,7 @@ function ownRing(t,mode,cx,cy,wx,wy){
     const lv=t.str.out,cOut=outCost(lv),nPorts=portsOf(t).length,freePort=portsOf(t).find(p=>p.rafts<p.max);
     const wPort=!t.coast||!t.coast.length?'Keine Küste: Häfen brauchen Wasser':poorFor(PORT_COST)?`Zu wenig Material (${costLbl(PORT_COST)} nötig)`:'';
     segs=[{k:'back',l:'Zurück',why:'Zurück zum Hauptmenü'},
-      {k:'out',l:'Außenposten',n:`${lv}`,dis:poorFor(cOut),why:`Außenposten ${lv+1}: +40% Verteidigung. Du wählst die Stelle danach auf der Karte (${costLbl(cOut)})`},
+      {k:'out',l:'Außenposten',n:`${lv}`,dis:poorFor(cOut),why:`Außenposten ${lv+1}: +40% Verteidigung und +20% Angriff. Du wählst die Stelle danach auf der Karte (${costLbl(cOut)})`},
       {k:'port',l:'Hafen',n:`${nPorts}`,dis:!!wPort,why:wPort||`Hafen bauen (${costLbl(PORT_COST)}) und die Küstenstelle wählen. Schiffe und Seewege`}];
     if(nPorts)segs.push({k:'raft',l:'Schiff',n:`${portsOf(t).reduce((a,p)=>a+p.rafts,0)}/${nPorts*PORT_RAFTS}`,dis:!freePort||poorFor(RAFT_COST),why:!freePort?'Alle Schiffe deiner Häfen sind gebaut':`Schiff bauen (${costLbl(RAFT_COST)}). Damit greifst du über Wasser an`});
     if(nPorts){const wm=warsOf(t)>=WAR_MAX?`Dieser Hafen hat schon ${WAR_MAX} Kriegsschiffe`:poorFor(WAR_COST)?`Zu wenig Material (${costLbl(WAR_COST)} nötig)`:'';segs.push({k:'war',l:'Kriegsschiff',n:`${warsOf(t)}/${WAR_MAX}`,dis:!!wm,why:wm||`Kriegsschiff bauen (${costLbl(WAR_COST)}) und frei aufs Wasser stellen. Es greift gegnerische Schiffe in Reichweite an`})}

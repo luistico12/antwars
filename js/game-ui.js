@@ -325,7 +325,7 @@ function buildHTML(){
   if(t.owner!==0)return`<p class="mini"><b>${t.name}</b> gehört nicht dir. Gebaut wird nur in eigenen Gebieten.</p>`;
   const lv=t.str.out,c=outCost(lv);
   let h=`<h2>${t.name}</h2>`;
-  h+=`<div class="brow"><b>${ih('flag')}Außenposten (${lv})</b><small>+40% Verteidigung je Außenposten, frei platzierbar, ohne Limit – der Preis steigt mit jedem weiteren.</small><span class="cost">${costTxt(c)}</span><button class="btn sm" type="button" data-b="out">${lv?'Noch einen':'Bauen'}</button></div>`;
+  h+=`<div class="brow"><b>${ih('flag')}Außenposten (${lv})</b><small>+40% Verteidigung und +20% Angriff je Außenposten, frei platzierbar, ohne Limit – der Preis steigt mit jedem weiteren.</small><span class="cost">${costTxt(c)}</span><button class="btn sm" type="button" data-b="out">${lv?'Noch einen':'Bauen'}</button></div>`;
   return h;
 }
 function setSideTab(v){sideTab='info';updateSide()}

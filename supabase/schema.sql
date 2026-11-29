@@ -1455,3 +1455,7 @@ where not exists (select 1 from public.news where version = 'v35');
 insert into public.news (version, title, body)
 select 'v36', 'Wege laufen ins Gegnerland weiter', 'Die Wege zum Gegner brechen nicht mehr an der Grenze ab: Hinter der Grenze laufen sie im Standard-Weg des Gegners in dessen Farbe weiter – quer durch sein Land bis zu seiner Hauptstadt.'
 where not exists (select 1 from public.news where version = 'v36');
+-- News v37
+insert into public.news (version, title, body)
+select 'v37', 'Außenposten stärken den Angriff, Handel mit allen Spielern', 'Außenposten helfen jetzt auch beim Angriff: Jeder Außenposten im Startgebiet gibt deinen Soldaten 20 Prozent mehr Angriffskraft, bis zu drei zählen – so wie bei der Verteidigung. Händler und Handelsschiffe fahren jetzt auch zwischen den Gebieten und Häfen der anderen Spieler, ihre Wege sind also genauso belebt wie deine. Der Schwierigkeitsregler im Hauptmenü leuchtet in der Akzentfarbe, und die Stufe steht immer in weißer Schrift.'
+where not exists (select 1 from public.news where version = 'v37');

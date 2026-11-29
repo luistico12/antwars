@@ -31,12 +31,14 @@ const nodePt=n=>n.kind==='city'?cityPt(n.t):(()=>{const[x,y]=cellPos(nodeCell(n)
 function wantLinks(){
   const L=[];
   for(const t of T){
-    if(t.owner!==0)continue;
+    if(t.owner<0)continue;
+    const own=t.owner;
     if(typeof portsOf==='function')for(const p of portsOf(t))L.push({k:'p'+t.id+'-'+p.idx,a:{t,kind:'port',port:p},b:{t,kind:'city'}});
     if(t.str.out>0)L.push({k:'o'+t.id,a:{t,kind:'out'},b:{t,kind:'city'}});
-    else t.outp=null;
-    for(const j of t.adj){const u=T[j];if(u.id>t.id&&u.owner===0)L.push({k:`c${t.id}-${u.id}`,a:{t,kind:'city'},b:{t:u,kind:'city'}})}
-    /* Wege führen auch zum nächsten Gegner: bis zur Grenze in deiner Textur, dahinter als Feldweg */
+    else if(own===0)t.outp=null;
+    for(const j of t.adj){const u=T[j];if(u.owner===own&&u.id>t.id)L.push({k:`c${t.id}-${u.id}`,a:{t,kind:'city'},b:{t:u,kind:'city'}})}
+    /* Nur deine Gebiete bekommen einen Weg zum nächsten Gegner */
+    if(own!==0)continue;
     const foes=t.adj.map(j=>T[j]).filter(u=>u.owner>0).sort((p,q)=>Math.hypot(p.cx-t.cx,p.cy-t.cy)-Math.hypot(q.cx-t.cx,q.cy-t.cy));
     if(foes.length)L.push({k:`x${t.id}-${foes[0].id}`,a:{t,kind:'city'},b:{t:foes[0],kind:'city'},foe:true});
   }
@@ -53,7 +55,7 @@ function routeCells(from,to,ok){
   if(prev[to]===-2)return null;
   const cells=[];for(let k=to;k>=0;k=prev[k])cells.push(k);cells.reverse();return cells;
 }
-function landRoute(from,to){return routeCells(from,to,i=>M.land[i]&&M.tid[i]>=0&&T[M.tid[i]].owner===0)}
+function landRoute(from,to,own){const o=own||0;return routeCells(from,to,i=>M.land[i]&&M.tid[i]>=0&&T[M.tid[i]].owner===o)}
 /* Kein durchgehender Weg zur Hauptstadt (z. B. geteiltes Gebiet): trotzdem ein Stück ins Gegnerland */
 function foeStub(from,ok){
   const prev=new Int32Array(GW*GH).fill(-2),dist=new Int32Array(GW*GH),q=[from];prev[from]=-1;
@@ -87,7 +89,7 @@ function buildFoeLink(w){
 }
 function buildLink(w){
   if(w.foe)return buildFoeLink(w);
-  const c=landRoute(nodeCell(w.a),nodeCell(w.b));if(!c)return null;
+  const c=landRoute(nodeCell(w.a),nodeCell(w.b),w.a.t.owner);if(!c)return null;
   /* Keine Glättung: der Weg läuft eckig über die Rasterzellen und trifft sich an Kreuzungen */
   const all=[nodePt(w.a),...c.map(cellPos),nodePt(w.b)];
   return{k:w.k,a:w.a,b:w.b,pts:all,L:pathLen(all),p:0,tr:false};
@@ -99,7 +101,7 @@ function syncRoads(){
   links=links.filter(l=>keys.has(l.k));
   let made=0;
   for(const w of want){
-    if(made>=4)break;if(failedL.has(w.k)||links.some(l=>l.k===w.k))continue;
+    if(made>=6)break;if(failedL.has(w.k)||links.some(l=>l.k===w.k))continue;
     const l=buildLink(w);if(l){links.push(l);made++}else failedL.add(w.k);
   }
   if(made||links.length!==n0){roadDirty=true;roadConn=null}
@@ -128,7 +130,8 @@ function updateTrade(dt){
   let act=0,done=false;
   for(const l of links){if(l.p>=1)continue;if(act>=6)break;act++;l.p=Math.min(1,l.p+dt/(1.5+l.L/CS*0.12));if(l.p>=1)done=true}
   if(done){roadDirty=true;roadConn=null}
-  for(const l of links)if(l.p>=1&&!l.tr){l.tr=true;if(!l.foe)traders.push({l,d:Math.random()*l.L,dir:Math.random()<0.5?1:-1,in:0})}
+  /* Händler fahren auf jedem Weg – auch zum Gegner, also mit anderen Spielern */
+  for(const l of links)if(l.p>=1&&!l.tr){l.tr=true;traders.push({l,d:Math.random()*l.L,dir:Math.random()<0.5?1:-1,in:0})}
   traders=traders.filter(tr=>links.includes(tr.l));
   for(const tr of traders){
     if(tr.in>0){tr.in-=dt;continue}
@@ -137,27 +140,32 @@ function updateTrade(dt){
   }
   updateWarships(dt);updateTradeShips(dt);updateBotRaids(dt);
 }
-/* ----- Handelsschiffe zwischen eigenen Häfen ----- */
-function ownPorts(){const l=[];for(const t of T)if(t.owner===0){if(typeof portsOf!=='function')break;for(const p of portsOf(t))l.push({t,p})}return l}
+/* ----- Handelsschiffe: zwischen den Häfen jedes Spielers ----- */
 function shipRoute(a,b){
   if(!a||!b||a.p.idx===b.p.idx)return null;
   const path=waterPath(a.p.idx,b.p.idx);if(!path)return null;
   return{pts:path,L:pathLen(path),from:a,to:b};
 }
 function spawnTradeShip(){
-  if(!M||!started)return false;
-  const ps=ownPorts();if(ps.length<2)return false;
-  const max=Math.min(SHIP_TRADE.max,ps.length-1);if(tradeShips.length>=max)return false;
-  for(let k=0;k<4;k++){
-    const a=ps[Math.floor(Math.random()*ps.length)],b=ps[Math.floor(Math.random()*ps.length)];
-    if(a===b||a.t.id===b.t.id)continue;
+  if(!M||!started||typeof portsOf!=='function')return false;
+  /* Häfen aller Spieler – die Schiffe fahren auch zu fremden Häfen */
+  const all=[];
+  for(const t of T)if(t.owner>=0)for(const p of portsOf(t))all.push({t,p});
+  if(all.length<2)return false;
+  for(let k=0;k<6;k++){
+    const a=all[Math.floor(Math.random()*all.length)];if(!a)continue;
+    const o=a.t.owner,cap=o===0?SHIP_TRADE.max:2;
+    if(tradeShips.filter(s=>s.owner===o).length>=cap)continue;
+    const others=all.filter(b=>b.t.id!==a.t.id&&b.p.idx!==a.p.idx);
+    if(!others.length)continue;
+    const b=others[Math.floor(Math.random()*others.length)];
     const r=shipRoute(a,b);if(!r)continue;
-    tradeShips.push({...r,d:0,dir:1,in:0,seed:Math.random()*6});return true;
+    tradeShips.push({...r,owner:o,d:0,dir:1,in:0,seed:Math.random()*6});return true;
   }
   return false;
 }
 function deliverShip(s){
-  if(!G)return;
+  if(s.owner!==0||!G)return;
   G.mat=Math.min(G.matCap,G.mat+SHIP_TRADE.mat);
   G.food=Math.min(G.foodCap,G.food+SHIP_TRADE.food);
   const[x,y]=pathAt(s.pts,s.d);
@@ -165,12 +173,12 @@ function deliverShip(s){
 }
 function updateTradeShips(dt){
   shipTimer-=dt;if(shipTimer<=0){shipTimer=3;spawnTradeShip()}
-  tradeShips=tradeShips.filter(s=>s.from.t.owner===0&&s.to.t.owner===0);
+  tradeShips=tradeShips.filter(s=>s.from.t.owner===s.owner&&s.to.t.owner>=0);
   for(const s of tradeShips){
     if(s.in>0){s.in-=dt;continue}
     s.d+=s.dir*SHIP_TRADE.spd*dt;
-    if(s.d>=s.L){s.d=s.L;s.dir=-1;s.in=SHIP_TRADE.stay;deliverShip(s)}
-    else if(s.d<=0){s.d=0;s.dir=1;s.in=SHIP_TRADE.stay;deliverShip(s)}
+    if(s.d>=s.L){s.d=s.L;s.dir=-1;s.in=SHIP_TRADE.stay;if(s.to.t.owner===0)deliverShip(s)}
+    else if(s.d<=0){s.d=0;s.dir=1;s.in=SHIP_TRADE.stay;if(s.from.t.owner===0)deliverShip(s)}
   }
 }
 /* ----- Kriegsschiffe ----- */
@@ -269,14 +277,14 @@ function drawWarships(g,now){
     g.fillStyle='rgba(255,255,255,.45)';g.fillRect(w.x-13,by+6,26,1);
   }
 }
-/* Handelsschiffe zeichnen (eigenes Kosmetik-Schiff, sonst Standard) */
+/* Handelsschiffe zeichnen (Kosmetik-Schiff des Besitzers, sonst Standard) */
 function drawTradeShips(g,now){
   if(!tradeShips.length)return;
-  const id=myCosm().tship;
   for(const s of tradeShips){
+    const co=cosmOf(s.owner)||{},id=co.tship;
     const[x,y]=pathAt(s.pts,s.d),by=y+Math.sin(now/260+s.seed)*1.2;
     if(!(id&&typeof drawTradeShip==='function'&&drawTradeShip(g,id,x,by+1))){
-      if(!svDraw(g,'ship',myCosm().bskin||'default',rgb(F[0].rgb),x,by+12,0.58,0)){g.fillStyle='#8a5a30';g.fillRect(x-9,by-1,18,6)}
+      if(!svDraw(g,'ship',co.bskin||'default',rgb((F[s.owner]||F[0]).rgb),x,by+12,0.58,0)){g.fillStyle='#8a5a30';g.fillRect(x-9,by-1,18,6)}
     }
     g.fillStyle='rgba(255,255,255,.5)';g.fillRect(x-10,by+7,20,1);
   }

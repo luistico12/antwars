@@ -888,13 +888,13 @@ body.wmv #chips{display:none}
 .dsl:hover{border-color:rgba(255,255,255,.28)}
 .dsl:focus-visible{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-soft)}
 .dsl-in{position:relative;height:100%;border-radius:9px;overflow:hidden;background:#141821;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
-.dsl-fill{position:absolute;inset:0;background:linear-gradient(90deg,#639a67 0%,#35a28c 24%,#208aae 46%,#2d7dd2 70%,#7b61ff 100%)}
+.dsl-fill{position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 45%,#160c0c) 0%,color-mix(in srgb,var(--ac) 80%,#160c0c) 55%,var(--ac) 100%)}
 .dsl-fill.anim{transition:clip-path .24s cubic-bezier(.22,1,.36,1)}
 .dsl-dot{position:absolute;top:50%;border-radius:50%;background:#fff;pointer-events:none;transform:translate(-50%,-50%)}
 .dsl-lbl{position:absolute;top:0;bottom:0;left:0;display:flex;align-items:center;gap:7px;padding:0 13px;
-  font:600 14px/1 var(--ui);letter-spacing:.1px;color:#0d131b;pointer-events:none;white-space:nowrap;z-index:2}
+  font:600 14px/1 var(--ui);letter-spacing:.1px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);pointer-events:none;white-space:nowrap;z-index:2}
 .dsl-lbl i{flex:none;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.8}
-.dsl-lbl.right{left:auto;right:0;color:#e8edf5;flex-direction:row-reverse}
+.dsl-lbl.right{left:auto;right:0;flex-direction:row-reverse}
 .dsl-thumb{position:absolute;left:4px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:8px;z-index:3;pointer-events:none;
   background:linear-gradient(180deg,#fff,#eef2f8);
   box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 0 2.5px color-mix(in srgb,var(--glow,#7b61ff) 60%,transparent),0 0 18px color-mix(in srgb,var(--glow,#7b61ff) 65%,transparent)}

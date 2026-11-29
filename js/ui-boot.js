@@ -72,14 +72,9 @@ function renderHomeOpts(){
 }
 /* ---------- Schwierigkeit: Schiebregler mit magnetischem Einrasten ---------- */
 const DSL_N=DIFF_ORDER.length,DSL_MAG=15;
-/* Farbstützpunkte für das Leuchten des Griffs (gleiche Skala wie der Verlauf) */
-const DSL_COL=[[0,[99,154,103]],[.3,[53,162,140]],[.5,[32,138,174]],[.72,[45,125,210]],[1,[123,97,255]]];
 let dslWantAnim=false;
-function dslGlow(p){
-  let a=DSL_COL[0],b=DSL_COL[DSL_COL.length-1];
-  for(let i=0;i<DSL_COL.length-1;i++)if(p>=DSL_COL[i][0]&&p<=DSL_COL[i+1][0]){a=DSL_COL[i];b=DSL_COL[i+1];break}
-  const k=b[0]===a[0]?0:(p-a[0])/(b[0]-a[0]),m=(x,y)=>Math.round(x+(y-x)*k);
-  return `rgb(${m(a[1][0],b[1][0])},${m(a[1][1],b[1][1])},${m(a[1][2],b[1][2])})`}
+/* Leuchten des Griffs in der Akzentfarbe, nach rechts hin kräftiger */
+function dslGlow(p){return `color-mix(in srgb,var(--ac) ${Math.round(62+38*Math.max(0,Math.min(1,p)))}%,#160c0c)`}
 function dslEls(){const s=$('#hDiff');return s?{s,tr:s.querySelector('.dsl-in'),fill:s.querySelector('.dsl-fill'),th:s.querySelector('.dsl-thumb'),lbl:s.querySelector('.dsl-lbl')}:null}
 const DSL_PAD=3;
 function dslPos(i,W,tw){const use=Math.max(0,W-tw-2*DSL_PAD);return DSL_PAD+use*(i/Math.max(1,DSL_N-1))}
