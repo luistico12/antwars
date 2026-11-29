@@ -881,10 +881,24 @@ body.wmv #chips{display:none}
 /* Hauptmenü: Gegner-Regler und Modus-Karten */
 .hopts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .hopts .wide{grid-column:1/-1}
-.hsl{display:flex;align-items:center;gap:10px;margin-top:10px}
-.hsl>span{font:800 10px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:#8b96ad}
-.hsl input[type=range]{flex:1;min-width:0;accent-color:var(--ac);height:22px;cursor:pointer}
-.hsl b{min-width:20px;text-align:center;font-variant-numeric:tabular-nums;font-size:14px}
+/* Schwierigkeits-Schiebregler: Rahmen, Farbverlauf-Füllung, Punkte, weißer Griff mit Leuchten */
+.dsl{position:relative;margin-top:10px;height:44px;padding:4px;border-radius:13px;background:#0d1015;
+  border:1.5px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 22px -16px #000;
+  user-select:none;touch-action:none;cursor:pointer;outline:none;transition:border-color .15s}
+.dsl:hover{border-color:rgba(255,255,255,.28)}
+.dsl:focus-visible{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-soft)}
+.dsl-in{position:relative;height:100%;border-radius:9px;overflow:hidden;background:#141821;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
+.dsl-fill{position:absolute;inset:0;background:linear-gradient(90deg,#639a67 0%,#35a28c 24%,#208aae 46%,#2d7dd2 70%,#7b61ff 100%)}
+.dsl-fill.anim{transition:clip-path .24s cubic-bezier(.22,1,.36,1)}
+.dsl-dot{position:absolute;top:50%;border-radius:50%;background:#fff;pointer-events:none;transform:translate(-50%,-50%)}
+.dsl-lbl{position:absolute;top:0;bottom:0;left:0;display:flex;align-items:center;gap:7px;padding:0 13px;
+  font:600 14px/1 var(--ui);letter-spacing:.1px;color:#0d131b;pointer-events:none;white-space:nowrap;z-index:2}
+.dsl-lbl i{flex:none;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.8}
+.dsl-lbl.right{left:auto;right:0;color:#e8edf5;flex-direction:row-reverse}
+.dsl-thumb{position:absolute;left:4px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:8px;z-index:3;pointer-events:none;
+  background:linear-gradient(180deg,#fff,#eef2f8);
+  box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 0 2.5px color-mix(in srgb,var(--glow,#7b61ff) 60%,transparent),0 0 18px color-mix(in srgb,var(--glow,#7b61ff) 65%,transparent)}
+.dsl-thumb.anim{transition:transform .26s cubic-bezier(.22,1.35,.45,1)}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
 .mode-card{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--g2);color:var(--tx);cursor:pointer;transition:border-color .15s,background .15s}
 .mode-card:hover{background:var(--g3)}
@@ -907,8 +921,6 @@ body.wmv #chips{display:none}
 
 /* ===== v21.8: Schwierigkeits-Regler, große Abhol-Fläche, News-Typografie ===== */
 /* Hauptmenü: Schwierigkeits-Schieberegler, Modus-Karten ohne Beschreibungszeilen */
-.hmarks{display:flex;justify-content:space-between;gap:6px;margin-top:4px;font:800 9.5px/1 var(--ui);letter-spacing:.09em;text-transform:uppercase;color:#73809a}
-.hmarks span:nth-child(2){color:#9aa6bc}
 .modes{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .mode-card{padding:13px 14px}
 .mode-card .mc-t b{font-size:14.5px;letter-spacing:.01em}

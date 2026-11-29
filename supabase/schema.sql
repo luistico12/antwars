@@ -1418,3 +1418,8 @@ where not exists (select 1 from public.news where version = 'v29');
 insert into public.news (version, title, body)
 select 'v30', 'Hauptstädte erzeugen keine Ameisen mehr, Shop-Vorschauen sofort da', 'Deine Hauptstadt erzeugt keine Ameisen mehr von selbst – sie ist jetzt Verteidigung und Verwaltung. Jedes andere eigene Gebiet legt genau eine Ameise pro Spielminute an; Außenposten heben weiterhin das Limit. Dazu ist der Shop-Fehler behoben: Hüte, Kronen, Schiffe und Gebäude erscheinen in der Vorschau, sobald ihr Bild geladen ist, ohne dass du die Seite neu laden musst.'
 where not exists (select 1 from public.news where version = 'v30');
+
+-- News v31
+insert into public.news (version, title, body)
+select 'v31', 'Neuer Schwierigkeits-Regler im Hauptmenü', 'Der Schwierigkeitsregler im Hauptmenü ist neu: ein farbiger Verlauf von Grün über Türkis und Blau bis Violett, kleine Punkte als Marken und ein weißer Griff, der in der Farbe der aktuellen Stufe leuchtet. Der Griff rastet magnetisch ein – er zieht in die Nähe einer Stufe und springt beim Loslassen sauber hinein. Die Stufe steht im Regler selbst: links dunkel auf dem Verlauf, rechts hell auf der dunklen Fläche. Ziehen mit Maus oder Finger, Pfeiltasten und Pos1/Ende funktionieren.'
+where not exists (select 1 from public.news where version = 'v31');

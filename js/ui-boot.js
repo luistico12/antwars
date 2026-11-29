@@ -25,8 +25,21 @@ function homeBuild(){
     <div class="hhero glass"><div class="hmap"><canvas id="hMap" width="900" height="300"></canvas></div><div class="hbody"><div class="lbl">${t('Nächste Karte')}</div><h2 id="hMapName"></h2><div class="hmeta" id="hTags"></div>
       <div class="hrow">
       <div class="field"><span class="lbl">${t('Schwierigkeit')}</span>
-        <div class="hsl"><input type="range" id="hDiff" min="1" max="3" step="1" value="2" aria-label="${t('Schwierigkeit')}"><b id="hDiffV">${t('Normal')}</b></div>
-        <div class="hmarks"><span>${t('Leicht')}</span><span>${t('Normal')}</span><span>${t('Schwer')}</span></div></div>
+        <div class="dsl" id="hDiff" role="slider" tabindex="0" aria-label="${t('Schwierigkeit')}" aria-valuemin="1" aria-valuemax="3" aria-valuenow="2">
+          <div class="dsl-in">
+            <div class="dsl-fill">
+              <i class="dsl-dot" style="left:10%;width:4px;height:4px;opacity:.9"></i>
+              <i class="dsl-dot" style="left:18%;width:3px;height:3px;opacity:.5"></i>
+              <i class="dsl-dot" style="left:30%;width:3.5px;height:3.5px;opacity:.75"></i>
+              <i class="dsl-dot" style="left:44%;width:5px;height:5px;opacity:.95"></i>
+              <i class="dsl-dot" style="left:58%;width:3px;height:3px;opacity:.5"></i>
+              <i class="dsl-dot" style="left:72%;width:3px;height:3px;opacity:.45"></i>
+              <i class="dsl-dot" style="left:86%;width:3px;height:3px;opacity:.4"></i>
+            </div>
+            <span class="dsl-lbl"><i></i><b id="hDiffV">${t('Normal')}</b></span>
+          </div>
+          <div class="dsl-thumb"></div>
+        </div></div>
       <button class="btn" id="hReroll" type="button">${ico('refresh')} ${t('Neue Karte')}</button></div>
       </div></div>
     <div class="modes" id="hMode"></div>
@@ -54,8 +67,87 @@ function homeBuild(){
 }
 function renderHomeOpts(){
   $('#hMode').innerHTML=Object.keys(MODES).map(m=>{const x=MODES[m];return `<button data-m="${m}" type="button" class="mode-card"><span class="mc-t"><b>${x.n}</b><em>${spdTxt(x.spd)}</em></span></button>`}).join('');
-  const ds=$('#hDiff');if(ds)ds.oninput=()=>{diffKey=DIFF_ORDER[Math.max(0,Math.min(2,(+ds.value||2)-1))];homeFill()};
+  bindDiffSlider();
   $('#hMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||modeKey===b.dataset.m)return;modeKey=b.dataset.m;newMap((Math.random()*1e6)|0);renderSetup();homeFill()};
+}
+/* ---------- Schwierigkeit: Schiebregler mit magnetischem Einrasten ---------- */
+const DSL_N=DIFF_ORDER.length,DSL_MAG=15;
+/* Farbstützpunkte für das Leuchten des Griffs (gleiche Skala wie der Verlauf) */
+const DSL_COL=[[0,[99,154,103]],[.3,[53,162,140]],[.5,[32,138,174]],[.72,[45,125,210]],[1,[123,97,255]]];
+let dslWantAnim=false;
+function dslGlow(p){
+  let a=DSL_COL[0],b=DSL_COL[DSL_COL.length-1];
+  for(let i=0;i<DSL_COL.length-1;i++)if(p>=DSL_COL[i][0]&&p<=DSL_COL[i+1][0]){a=DSL_COL[i];b=DSL_COL[i+1];break}
+  const k=b[0]===a[0]?0:(p-a[0])/(b[0]-a[0]),m=(x,y)=>Math.round(x+(y-x)*k);
+  return `rgb(${m(a[1][0],b[1][0])},${m(a[1][1],b[1][1])},${m(a[1][2],b[1][2])})`}
+function dslEls(){const s=$('#hDiff');return s?{s,tr:s.querySelector('.dsl-in'),fill:s.querySelector('.dsl-fill'),th:s.querySelector('.dsl-thumb'),lbl:s.querySelector('.dsl-lbl')}:null}
+const DSL_PAD=3;
+function dslPos(i,W,tw){const use=Math.max(0,W-tw-2*DSL_PAD);return DSL_PAD+use*(i/Math.max(1,DSL_N-1))}
+/* Zeichnet Füllung, Punkte, Textseite und Griff an eine Position (0 … W-tw) */
+function dslPaint(left){
+  const e=dslEls();if(!e||!e.tr||!e.th)return;
+  const W=e.tr.clientWidth||1,tw=e.th.offsetWidth||28;
+  const p=Math.max(0,Math.min(1,(left+tw/2)/W));
+  e.th.style.transform=`translateX(${left}px)`;
+  e.fill.style.clipPath=`inset(0 ${((1-p)*100).toFixed(2)}% 0 0)`;
+  e.lbl.classList.toggle('right',p<0.55);
+  e.th.style.setProperty('--glow',dslGlow(p));
+}
+function dslSync(animate){
+  const e=dslEls();if(!e||!e.tr)return;
+  const W=e.tr.clientWidth;if(!W)return;
+  const i=Math.max(0,DIFF_ORDER.indexOf(diffKey)),anim=!!animate||dslWantAnim;
+  e.th.classList.toggle('anim',anim);e.fill.classList.toggle('anim',anim);
+  dslPaint(dslPos(i,W,e.th.offsetWidth||28));
+  e.s.setAttribute('aria-valuenow',i+1);e.s.setAttribute('aria-valuetext',t(DFN[DIFF_ORDER[i]]));
+  const dv=$('#hDiffV');if(dv)dv.textContent=t(DFN[DIFF_ORDER[i]]);
+}
+function dslSet(i){
+  diffKey=DIFF_ORDER[Math.max(0,Math.min(DSL_N-1,i))];
+  dslWantAnim=true;homeFill();dslWantAnim=false;
+}
+function bindDiffSlider(){
+  const e=dslEls();if(!e||!e.s||e.s.dataset.bound)return;e.s.dataset.bound='1';
+  let drag=false;
+  const leftAt=x=>{
+    const r=e.s.getBoundingClientRect(),W=e.tr.clientWidth||1,tw=e.th.offsetWidth||28;
+    return Math.max(DSL_PAD,Math.min(W-tw-DSL_PAD,x-(r.left+4)-tw/2));
+  };
+  e.s.addEventListener('pointerdown',ev=>{
+    if(ev.button>0)return;
+    drag=true;
+    try{e.s.setPointerCapture(ev.pointerId)}catch(_){}
+    e.th.classList.remove('anim');e.fill.classList.remove('anim');
+    dslPaint(leftAt(ev.clientX));ev.preventDefault();
+  });
+  e.s.addEventListener('pointermove',ev=>{
+    if(!drag)return;
+    const W=e.tr.clientWidth||1,tw=e.th.offsetWidth||28;let left=leftAt(ev.clientX);
+    /* Magnet: kommt der Griff einer Stufe nahe, zieht er hinein und klebt kurz daran */
+    for(let i=0;i<DSL_N;i++){const dp=dslPos(i,W,tw);if(Math.abs(left-dp)<=DSL_MAG){left=dp;break}}
+    dslPaint(left);
+  });
+  const endDrag=()=>{
+    if(!drag)return;drag=false;
+    const W=e.tr.clientWidth||1,tw=e.th.offsetWidth||28;
+    const m=/([\d.]+)px/.exec(e.th.style.transform||''),cur=m?parseFloat(m[1]):dslPos(Math.max(0,DIFF_ORDER.indexOf(diffKey)),W,tw);
+    let best=0,bd=Infinity;
+    for(let i=0;i<DSL_N;i++){const d=Math.abs(cur-dslPos(i,W,tw));if(d<bd){bd=d;best=i}}
+    dslSet(best);
+  };
+  e.s.addEventListener('pointerup',endDrag);
+  e.s.addEventListener('pointercancel',endDrag);
+  e.s.addEventListener('keydown',ev=>{
+    let i=Math.max(0,DIFF_ORDER.indexOf(diffKey));
+    if(ev.key==='ArrowLeft'||ev.key==='ArrowDown')i--;
+    else if(ev.key==='ArrowRight'||ev.key==='ArrowUp')i++;
+    else if(ev.key==='Home')i=0;
+    else if(ev.key==='End')i=DSL_N-1;
+    else return;
+    ev.preventDefault();dslSet(Math.max(0,Math.min(DSL_N-1,i)));
+  });
+  addEventListener('resize',()=>{if(!$('#home').hidden)dslSync(false)});
+  requestAnimationFrame(()=>dslSync(false));
 }
 function homeShow(){closeScreens();document.body.classList.remove('navopen','picking');$('#home').hidden=false;homeDraw();homeFill();renderHeader()}
 function homeHide(){$('#home').hidden=true;renderHeader()}
@@ -91,9 +183,8 @@ function homePreview(){const c=$('#hMap');if(!c||!baseCanvas)return;
 addEventListener('resize',()=>requestAnimationFrame(homePreview));
 function homeFill(){
   $('#hMapName').textContent=mapTitle();
-  const bots=MODES[modeKey].bots,ds=$('#hDiff');
-  if(ds)ds.value=DIFF_ORDER.indexOf(diffKey)+1;
-  const dv=$('#hDiffV');if(dv)dv.textContent=t(DFN[diffKey]);
+  const bots=MODES[modeKey].bots;
+  dslSync(false);
   $('#hTags').innerHTML=`<span class="tag">${t(DFN[diffKey])}</span><span class="tag">${T.length} ${LANG==='de'?'Gebiete':'areas'}</span><span class="tag ac">${bots} ${t('Gegner')}</span><span class="tag">${MODES[modeKey].n} · ${spdTxt(MODES[modeKey].spd)}</span><span class="tag">${LANG==='de'?'Schutz':'Protection'} ${mmss(PROT[diffKey])}</span>`;
   homePreview();
   $$('#hMode [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===modeKey));
