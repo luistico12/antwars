@@ -1428,3 +1428,8 @@ where not exists (select 1 from public.news where version = 'v31');
 insert into public.news (version, title, body)
 select 'v32', 'Quest-Belohnungen holst du selbst ab', 'Erledigte Quests werden nicht mehr automatisch gutgeschrieben: In der Erfolge-Liste steht bei jeder geschafften Tages-, Wochen- und Karriere-Quest ein Knopf „Abholen“. Erst wenn du ihn drückst, landen die Rubys auf deinem Konto – die Meldung dazu erscheint oben rechts in der Ecke statt in der Bildmitte und verschwindet nach fünf Sekunden oder per Klick.'
 where not exists (select 1 from public.news where version = 'v32');
+
+-- News v33
+insert into public.news (version, title, body)
+select 'v33', 'Uhr und Schutzzeit laufen ständig weiter', 'Spielzeit und Schutzzeit oben rechts tickten bisher nur, wenn du auf der Weltkarte etwas angeklickt hast – in der Kolonie standen sie still. Jetzt laufen beide in Kolonie und Weltkarte gleichmäßig im Sekundentakt mit, und die Schutz-Pille verschwindet pünktlich, wenn die Schutzzeit vorbei ist.'
+where not exists (select 1 from public.news where version = 'v33');

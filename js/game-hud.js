@@ -121,6 +121,14 @@ function hudEvents(){
   }
   setHTML($('#wmEvBody'),h);
 }
+/* Uhr und Schutzzeit der Spiel-Leiste laufen in beiden Ansichten in Echtzeit mit */
+function hudClock(){
+  if(!(started&&!over))return;
+  const gt=$('#gTop');if(!gt||gt.hidden)return;
+  const tc=$('#wmTime');if(tc)tc.textContent=clockT(rtime());
+  const pl=protLeft(),pw=$('#wmProt');
+  if(pw){pw.classList.toggle('on',pl>0);$('#wmProtT').textContent=pl>0?`Schutz ${mmss(pl)}`:''}
+}
 function updateHud(){
   const on=started&&view==='map',hud=$('#wmHud'),live=!!(started&&!over),gt=$('#gTop');
   if(gt){
@@ -128,10 +136,7 @@ function updateHud(){
     if(live){
       $('#gColony').classList.toggle('on',view==='colony');
       $('#gMap').classList.toggle('on',view==='map');
-      $('#wmTime').textContent=clockT(rtime());
-      const pl=protLeft(),pw=$('#wmProt');
-      pw.classList.toggle('on',pl>0);
-      $('#wmProtT').textContent=pl>0?`Schutz ${mmss(pl)}`:'';
+      hudClock();
       const pg=$('#wmPing');
       if(typeof NET!=='undefined'&&NET.role&&NET.role!=='solo'&&NET.ping!=null){pg.hidden=false;pg.textContent=Math.round(NET.ping)+' ms'}else pg.hidden=true;
     }

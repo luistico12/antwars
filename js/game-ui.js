@@ -287,6 +287,7 @@ function refreshLive(){
   $('#cH').textContent=heatStage();
   $('#chipFood').classList.toggle('warn',G.food<10);
   {const pl=protLeft();if(pl>0)prevProt=1;else if(prevProt){prevProt=0;toast('Die Schutzzeit ist vorbei. Ab jetzt sind Angriffe möglich','bad')}$('#dayLabel').textContent=pl>0?`Schutz ${mmss(pl)}`:''}
+  if(typeof hudClock==='function')hudClock();
   renderStat();renderPw();
   /* Kolonie-Leiste nicht bei jedem Takt neu bauen (viele Kolonien = teures DOM) */
   {const t=performance.now();if(!refreshLive.t||t-refreshLive.t>900){refreshLive.t=t;renderColSwitch()}}
