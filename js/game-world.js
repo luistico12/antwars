@@ -213,6 +213,15 @@ function updateWorld(dt){
   for(const f of F){if(f.isPlayer||f.human||!f.alive)continue;f.timer-=dt;if(f.timer<=0){f.timer=D.think*(0.7+Math.random()*0.6)*(1-0.08*heatStage());botThink(f)}}
 }
 function botBuild(f){
+  /* Häfen: Bots bauen an ihrer Küste, damit Handelsschiffe auch zwischen den Reichen fahren */
+  if(typeof portsOf==='function'&&Math.random()<0.6){
+    const coastal=T.filter(x=>x.owner===f.id&&x.coast&&x.coast.length&&portsOf(x).length<2&&Math.floor(x.troops)>=9);
+    if(coastal.length){
+      const c=pick(coastal);
+      portsOf(c).push({idx:c.coast[Math.floor(Math.random()*c.coast.length)],rafts:0,max:PORT_RAFTS});c.port=c.ports[0];
+      c.troops-=5;strDirty=true;if(typeof roadsChanged==='function')roadsChanged();return true
+    }
+  }
   const mine=T.filter(t=>t.owner===f.id&&t.troops>=12&&t.adj.some(i=>T[i].owner!==f.id));
   if(!mine.length)return false;const t=pick(mine);
   const foes=t.adj.filter(i=>T[i].owner!==f.id&&T[i].owner!==-1);

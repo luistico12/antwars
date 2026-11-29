@@ -1463,3 +1463,7 @@ where not exists (select 1 from public.news where version = 'v37');
 insert into public.news (version, title, body)
 select 'v38', 'Mehrere Räume mit Linksklick ziehen', 'Im Reiter Räume der Kolonie baust du mehrere Räume jetzt mit der linken Maustaste: Klick halten, über die Zellen ziehen und loslassen – jeder passende Platz wird gebaut. Ein normaler Linksklick baut weiter nur einen Raum, Rechtsklick bricht den Baumodus ab. Auf dem Handy malt der Finger genauso, statt die Kamera zu verschieben.'
 where not exists (select 1 from public.news where version = 'v38');
+-- News v39
+insert into public.news (version, title, body)
+select 'v39', 'Gegner bauen Häfen – mehr Handelsschiffe', 'Die Gegner bauen jetzt Häfen an ihren Küsten, bis zu zwei je Küstengebiet. Dadurch fahren Handelsschiffe nicht mehr nur zwischen deinen eigenen Häfen, sondern auch zwischen den Häfen der anderen Reiche – die See ist deutlich belebter. Deine eigenen Häfen, Schiffe und Handelswege funktionieren unverändert.'
+where not exists (select 1 from public.news where version = 'v39');
