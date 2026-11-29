@@ -1132,7 +1132,7 @@ body.ingame #toasts{bottom:14px}
 #wmTop .wmtimewrap{display:flex;align-items:center;gap:6px}
 
 /* ---- Quests: „geschafft" statt Abholen ---- */
-.qAch{position:fixed;left:50%;top:24%;z-index:9500;pointer-events:none;display:flex;align-items:center;gap:12px;
+.qAch{position:fixed;right:12px;top:calc(var(--hh) + 14px);z-index:9500;pointer-events:none;display:flex;align-items:center;gap:12px;
   padding:12px 18px 12px 14px;border-radius:16px;border:1px solid rgba(255,210,140,.55);
   background:linear-gradient(150deg,rgba(255,220,150,.22),rgba(10,16,26,.55)),rgba(12,17,28,.6);
   backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 24px 60px -24px #000;color:#fff}
@@ -1145,7 +1145,7 @@ body.ingame #toasts{bottom:14px}
 .qAch .qa-r .svg{width:15px;height:15px}
 #qLive .qrow .qok{display:inline-flex;align-items:center;gap:4px;color:#4ade9d;font-weight:800;font-size:12.5px}
 #qLive .qrow .qok .svg{width:14px;height:14px;stroke:#4ade9d}
-@media (max-width:640px){.qAch{top:auto;bottom:calc(var(--adh) + 16px);left:8px;right:8px}.qAch .qa-t small{max-width:none}}
+@media (max-width:640px){.qAch{top:calc(var(--hh) + 10px);bottom:auto;left:auto;right:10px;max-width:calc(100vw - 20px)}.qAch .qa-t small{max-width:none}}
 
 /* ---- Menühintergrund bis unter die Werbefläche, damit die Werbung darüber schwebt ---- */
 #home{right:0!important;bottom:0!important}
@@ -1211,7 +1211,7 @@ body.ingame #toasts{bottom:calc(min(44vh,320px) + 18px);left:10px}
 
 
 /* Erfolgsmeldung: 5 Sekunden sichtbar, per Klick schließbar */
-.qAch{pointer-events:auto;cursor:pointer;transform:translateX(-50%)}
+.qAch{pointer-events:auto;cursor:pointer}
 .qAch:hover{filter:brightness(1.08)}
 @media (max-width:640px){.qAch{transform:none}}
 

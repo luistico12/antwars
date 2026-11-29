@@ -246,19 +246,8 @@ function pickStart(){
 function pickStop(){if(pick15){clearInterval(pick15.iv);pick15=null}$('#pickBar').hidden=true;document.body.classList.remove('picking')}
 (function(){const mc=mapClick;mapClick=function(id){const before=setupStart;mc(id);if(!started&&pick15&&setupStart!=null&&setupStart!==before){pickStop();$('#btnStart').onclick()}}})();
 
-/* ---------- Erfolge: kein Knopf im Spiel, nur die Meldung ---------- */
-let qSeen=new Set();
-function qCheck(){
-  if(!started||!AW.profile)return;
-  let ready=false;
-  for(const q of activeQuests()){const g=qProg(q);
-    if(g.done&&!g.claimed&&!qSeen.has(q[0])){qSeen.add(q[0]);ready=true}}
-  /* Erreichte Stufen werden automatisch gutgeschrieben und kurz eingeblendet */
-  if(ready&&typeof autoClaim==='function')autoClaim();
-}
-AW.on(qCheck);
-setInterval(qCheck,3000);
-(function(){const sg=startGame;startGame=function(){sg();applyPct();qSeen=new Set();qCheck()}})();
+/* ---------- Erfolge: Belohnungen holt der Spieler selbst in der Erfolge-Liste ab ---------- */
+(function(){const sg=startGame;startGame=function(){sg();applyPct()}})();
 
 /* ---------- Start ---------- */
 AW.on(()=>{syncCosmetics();if(!$('#home').hidden)homeFill()});

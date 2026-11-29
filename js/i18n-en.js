@@ -78,6 +78,7 @@ Object.assign(EN,{
 "Dein Clan": "Your clan",
 "Deine Privatsphäre": "Your privacy",
 "Deutschland": "Germany",
+"Abholen": "Claim",
 "Die Königin legt Eier, wenn Platz und Pilze da sind. Nach 2 Minuten schlüpfen sie.": "The queen lays eggs when there is room and fungus. They hatch after 2 minutes.",
 "Die Oberfläche ist auf Deutsch und Englisch übersetzt; andere Sprachen zeigen vorerst Englisch.": "The interface is translated into German and English; other languages show English for now.",
 "Du bist in keinem Clan.": "You are not in a clan.",

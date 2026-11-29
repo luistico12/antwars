@@ -1423,3 +1423,8 @@ where not exists (select 1 from public.news where version = 'v30');
 insert into public.news (version, title, body)
 select 'v31', 'Neuer Schwierigkeits-Regler im Hauptmenü', 'Der Schwierigkeitsregler im Hauptmenü ist neu: ein farbiger Verlauf von Grün über Türkis und Blau bis Violett, kleine Punkte als Marken und ein weißer Griff, der in der Farbe der aktuellen Stufe leuchtet. Der Griff rastet magnetisch ein – er zieht in die Nähe einer Stufe und springt beim Loslassen sauber hinein. Die Stufe steht im Regler selbst: links dunkel auf dem Verlauf, rechts hell auf der dunklen Fläche. Ziehen mit Maus oder Finger, Pfeiltasten und Pos1/Ende funktionieren.'
 where not exists (select 1 from public.news where version = 'v31');
+
+-- News v32
+insert into public.news (version, title, body)
+select 'v32', 'Quest-Belohnungen holst du selbst ab', 'Erledigte Quests werden nicht mehr automatisch gutgeschrieben: In der Erfolge-Liste steht bei jeder geschafften Tages-, Wochen- und Karriere-Quest ein Knopf „Abholen“. Erst wenn du ihn drückst, landen die Rubys auf deinem Konto – die Meldung dazu erscheint oben rechts in der Ecke statt in der Bildmitte und verschwindet nach fünf Sekunden oder per Klick.'
+where not exists (select 1 from public.news where version = 'v32');
