@@ -1438,3 +1438,16 @@ where not exists (select 1 from public.news where version = 'v33');
 insert into public.news (version, title, body)
 select 'v34', 'Gegner greifen wieder an, Wege bis zur Grenze, Händler mit Ware', 'Die gegnerischen Kolonien erzeugen wieder Truppen: Ihre Hauptstädte füllen sich langsam, sie bauen Außenposten und Wälle und greifen neutrales Land und dich an. Deine Wege laufen jetzt auch zum nächsten Gegner – bis zur Grenze in deiner Weg-Textur, auf der anderen Seite als Feldweg. Händler bringen eine ganze Ladung Erde oder Blätter mit, und die Menge steht als Zahl über dem Gebäude, an dem sie abgeladen haben.'
 where not exists (select 1 from public.news where version = 'v34');
+
+-- Ranglisten-Views: nur für angemeldete Spieler (Shippable-Scan 2026-11-29)
+revoke select on public.leaderboard_clans from anon;
+revoke select on public.leaderboard_players from anon;
+revoke select on public.player_of_day from anon;
+grant select on public.leaderboard_clans to authenticated;
+grant select on public.leaderboard_players to authenticated;
+grant select on public.player_of_day to authenticated;
+
+-- News v35
+insert into public.news (version, title, body)
+select 'v35', 'Ranglisten und Lobby-Codes abgesichert', 'Die Ranglisten lassen sich nur noch mit einem Konto lesen – wer ohne Konto spielt, merkt davon nichts. Lobby-Codes werden jetzt aus einer sicheren Zufallsquelle erzeugt und sind damit nicht mehr vorhersagbar.'
+where not exists (select 1 from public.news where version = 'v35');

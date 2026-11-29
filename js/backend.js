@@ -124,6 +124,8 @@ const AW={remote:REMOTE,sb:null,user:null,profile:null,ready:false,subs:[],
 };
 /* Kennung dieser Browser-Sitzung (Mehrspieler: identifiziert Absender auch bei lokalen Konten) */
 const PID=Math.random().toString(36).slice(2,8);
+/* Lobby-Codes aus der Krypto-Quelle, damit sie nicht erratbar sind */
+const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'0123456789abcdefghijklmnopqrstuvwxyz'[b%36]).join('');
 const noServer=()=>new Error(REMOTE?'Server nicht erreichbar – du spielst im Gastmodus':'Kein Server konfiguriert – du spielst im Gastmodus');
 const GENERIC_AUTH_ERR='Ungültige Zugangsdaten';
 /* Namen: kein '#', keine Mehrfach-Leerzeichen, 2–20 Zeichen. Tag: vier Ziffern, Discord-Stil (Name#1234). */
@@ -318,7 +320,7 @@ const Local={
   async friendRespond(){throw new Error('Freunde brauchen einen Server – im Gastmodus nicht möglich')},
   async friendRemove(){throw new Error('Freunde brauchen einen Server – im Gastmodus nicht möglich')},
   async lobbies(){const t=Date.now();const l=lsGet(LP+'lobbies',[]).filter(x=>t-x.ts<20000&&x.is_public&&x.status==='open');return l},
-  async lobbyCreate(l){const code=Math.random().toString(36).slice(2,9);const row={...l,code,host:'local',host_name:AW.name,status:'open',ts:Date.now(),created_at:new Date().toISOString()};const all=lsGet(LP+'lobbies',[]);all.push(row);lsSet(LP+'lobbies',all);row._hb=setInterval(()=>{const a=lsGet(LP+'lobbies',[]);const r=a.find(x=>x.code===code);if(r){r.ts=Date.now();lsSet(LP+'lobbies',a)}else clearInterval(row._hb)},5000);Local._hb=row._hb;return row},
+  async lobbyCreate(l){const code=rid(6);const row={...l,code,host:'local',host_name:AW.name,status:'open',ts:Date.now(),created_at:new Date().toISOString()};const all=lsGet(LP+'lobbies',[]);all.push(row);lsSet(LP+'lobbies',all);row._hb=setInterval(()=>{const a=lsGet(LP+'lobbies',[]);const r=a.find(x=>x.code===code);if(r){r.ts=Date.now();lsSet(LP+'lobbies',a)}else clearInterval(row._hb)},5000);Local._hb=row._hb;return row},
   async lobbyFind(code){return lsGet(LP+'lobbies',[]).find(x=>x.code===code)||null},
   async lobbyUpdate(code,p){const a=lsGet(LP+'lobbies',[]);const r=a.find(x=>x.code===code);if(r){Object.assign(r,p);lsSet(LP+'lobbies',a)}},
   async lobbyClose(code){clearInterval(Local._hb);lsSet(LP+'lobbies',lsGet(LP+'lobbies',[]).filter(x=>x.code!==code))},
@@ -393,6 +395,7 @@ const Local={
   }
 };
 const DEFAULT_NEWS=[
+  {id:'d45',version:'v35',title:'Ranglisten und Lobby-Codes abgesichert',body:'Die Ranglisten lassen sich nur noch mit einem Konto lesen – wer ohne Konto spielt, merkt davon nichts. Lobby-Codes werden jetzt aus einer sicheren Zufallsquelle erzeugt und sind damit nicht mehr vorhersagbar.',created_at:'2026-11-29T15:05:00Z'},
   {id:'d44',version:'v34',title:'Gegner greifen wieder an, Wege bis zur Grenze, Händler mit Ware',body:'Die gegnerischen Kolonien erzeugen wieder Truppen: Ihre Hauptstädte füllen sich langsam, sie bauen Außenposten und Wälle und greifen neutrales Land und dich an. Deine Wege laufen jetzt auch zum nächsten Gegner – bis zur Grenze in deiner Weg-Textur, auf der anderen Seite als Feldweg. Händler bringen eine ganze Ladung Erde oder Blätter mit, und die Menge steht als Zahl über dem Gebäude, an dem sie abgeladen haben.',created_at:'2026-11-29T14:20:00Z'},
   {id:'d43',version:'v33',title:'Uhr und Schutzzeit laufen ständig weiter',body:'Spielzeit und Schutzzeit oben rechts tickten bisher nur, wenn du auf der Weltkarte etwas angeklickt hast – in der Kolonie standen sie still. Jetzt laufen beide in Kolonie und Weltkarte gleichmäßig im Sekundentakt mit, und die Schutz-Pille verschwindet pünktlich, wenn die Schutzzeit vorbei ist.',created_at:'2026-11-29T13:05:00Z'},
   {id:'d42',version:'v32',title:'Quest-Belohnungen holst du selbst ab',body:'Erledigte Quests werden nicht mehr automatisch gutgeschrieben: In der Erfolge-Liste steht bei jeder geschafften Tages-, Wochen- und Karriere-Quest ein Knopf „Abholen“. Erst wenn du ihn drückst, landen die Rubys auf deinem Konto – die Meldung dazu erscheint oben rechts in der Ecke statt in der Bildmitte und verschwindet nach fünf Sekunden oder per Klick.',created_at:'2026-11-29T12:10:00Z'},
