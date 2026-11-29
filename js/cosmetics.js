@@ -31,7 +31,9 @@ function skinImg(kind,id){
 }
 /* Zeichnet einen Skin mit Unterkante by und Breite w. false, solange er noch lädt. */
 function drawSkin(g,kind,id,cx,by,w,h){
-  const im=skinImg(kind,id);if(!im||!im.complete||!im.naturalWidth)return false;
+  const im=skinImg(kind,id);
+  /* Bild noch nicht geladen: die Vorschau merkt es sich und zeichnet gleich noch einmal */
+  if(!im||!im.complete||!im.naturalWidth){if(g&&g.canvas)g.canvas.dataset.pending='1';return false}
   const sm=g.imageSmoothingEnabled,sq=g.imageSmoothingQuality;
   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
   g.drawImage(im,cx-w/2,by-h,w,h);
@@ -90,7 +92,15 @@ function drawPatternCell(g,id,x,y,cs){const f=PATTERN_FN[id];if(!f)return;const 
 /* Szene für die Vorschau: 2× Auflösung, damit nichts verwaschen aussieht */
 function pvCanvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w*2;c.height=h*2;c.className='cos';c.setAttribute('aria-hidden','true');
-  const g=c.getContext('2d');g.scale(2,2);draw(g,w,h);return c;
+  const paint=()=>{const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.scale(2,2);delete c.dataset.pending;draw(g,w,h)};
+  paint();
+  /* Skins sind SVG-Dateien und kommen asynchron: nachzeichnen, sobald sie da sind – kein Neuladen der Seite nötig */
+  if(c.dataset.pending){let tries=0;const iv=setInterval(()=>{
+    tries++;
+    if(!c.isConnected){if(tries>8)clearInterval(iv);return}
+    paint();if(!c.dataset.pending)clearInterval(iv)
+  },250)}
+  return c;
 }
 /* Wasser unter Booten */
 function pvWater(g,w,h){

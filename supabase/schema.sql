@@ -1413,3 +1413,8 @@ where not exists (select 1 from public.news where version = 'v28');
 insert into public.news (version, title, body)
 select 'v29', 'Deutschland und Costa Rica sind jetzt ultimativ, dazu mehr Sicherheit', 'Die Flaggen Deutschland und Costa Rica sind jetzt ultimativ: Du bekommst sie mit AntWars +, im Shop kaufen kannst du sie nicht mehr. Wer sie schon besitzt, behält sie. Außerdem haben wir die Sicherheit verbessert: Spielernamen werden im Spiel überall sicher angezeigt, Eingaben und Einlöse-Codes sind besser gegen Missbrauch geschützt, und die Seite lädt nur noch Inhalte von vertrauenswürdigen Quellen.'
 where not exists (select 1 from public.news where version = 'v29');
+
+-- News v30
+insert into public.news (version, title, body)
+select 'v30', 'Hauptstädte erzeugen keine Ameisen mehr, Shop-Vorschauen sofort da', 'Deine Hauptstadt erzeugt keine Ameisen mehr von selbst – sie ist jetzt Verteidigung und Verwaltung. Jedes andere eigene Gebiet legt genau eine Ameise pro Spielminute an; Außenposten heben weiterhin das Limit. Dazu ist der Shop-Fehler behoben: Hüte, Kronen, Schiffe und Gebäude erscheinen in der Vorschau, sobald ihr Bild geladen ist, ohne dass du die Seite neu laden musst.'
+where not exists (select 1 from public.news where version = 'v30');

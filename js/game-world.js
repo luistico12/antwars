@@ -188,10 +188,11 @@ function updateWorld(dt){
   for(const f of F)if(f.dipCool>0)f.dipCool=Math.max(0,f.dipCool-dt);
   for(const t of T){
     /* Deine Gebiete erzeugen langsam Ameisen – kleine Städte weniger als die Hauptstadt, Außenposten helfen mit.
+       Eigene Gebiete: die eigene Hauptstadt erzeugt nichts, jede kleine Stadt genau eine Ameise pro Spielminute.
        Gegner: die Hauptstadt erzeugt nichts, kleine Städte nur einen Bruchteil (Schwierigkeit skaliert das Tempo). */
     if(t.owner===0){
       const cells=t.cells?t.cells.length:20,mx=Math.max(6,Math.round(cells*0.55)+(t.isCap?10:0))+3*t.str.out;
-      if(t.troops<mx)t.troops=Math.min(mx,t.troops+(0.012*cells+0.05*t.str.out)*dt)
+      if(!t.isCap&&t.troops<mx)t.troops=Math.min(mx,t.troops+dt/60)
     }
     else if(t.owner>0&&!F[t.owner].human&&!t.isCap){
       const cells=t.cells?t.cells.length:20,mx=Math.max(6,Math.round(cells*0.4))+3*t.str.out;
