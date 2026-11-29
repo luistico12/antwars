@@ -42,9 +42,8 @@ function wantLinks(){
   }
   return L;
 }
-/* Wegsuche über eigene Landzellen */
-function landRoute(from,to){
-  const ok=i=>M.land[i]&&M.tid[i]>=0&&T[M.tid[i]].owner===0;
+/* Wegsuche über Landzellen, die zur Bedingung passen (eigenes Land oder Gegnerland) */
+function routeCells(from,to,ok){
   if(!ok(from)||!ok(to))return null;
   const prev=new Int32Array(GW*GH).fill(-2),q=[from];prev[from]=-1;
   for(let h=0;h<q.length;h++){
@@ -54,8 +53,19 @@ function landRoute(from,to){
   if(prev[to]===-2)return null;
   const cells=[];for(let k=to;k>=0;k=prev[k])cells.push(k);cells.reverse();return cells;
 }
-/* Weg zum Gegner: eigener Teil über eigene Zellen, an der Grenze wechselt die Textur */
-const RFOE={w:2,body:'#6f4f2e',edge:'#1d1208',dash:'#dcb87e'};
+function landRoute(from,to){return routeCells(from,to,i=>M.land[i]&&M.tid[i]>=0&&T[M.tid[i]].owner===0)}
+/* Kein durchgehender Weg zur Hauptstadt (z. B. geteiltes Gebiet): trotzdem ein Stück ins Gegnerland */
+function foeStub(from,ok){
+  const prev=new Int32Array(GW*GH).fill(-2),dist=new Int32Array(GW*GH),q=[from];prev[from]=-1;
+  let far=from;
+  for(let h=0;h<q.length;h++){
+    const i=q[h],x=i%GW,y=(i/GW)|0;
+    for(const[dx,dy]of N4){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const j=ny*GW+nx;if(prev[j]!==-2||!ok(j))continue;prev[j]=i;dist[j]=dist[i]+1;q.push(j);if(dist[j]<=12&&dist[j]>dist[far])far=j}
+  }
+  const cells=[];for(let k=far;k!==-1;k=prev[k])cells.push(k);cells.reverse();return cells;
+}
+/* Weg zum Gegner: eigener Teil über eigene Zellen, an der Grenze wechselt die Textur
+   und der Weg läuft im Standard-Weg des Gegners weiter bis zu seiner Hauptstadt */
 function buildFoeLink(w){
   /* M.bp speichert je Richtung die Grenzzellen: key t-u sind die Zellen von t, key u-t die von u */
   const t=w.a.t,u=w.b.t,bp=M.bp&&M.bp.get(t.id+'-'+u.id);
@@ -69,8 +79,11 @@ function buildFoeLink(w){
   }
   if(!best)return null;
   const c=landRoute(cityCell(t),best.mine);if(!c)return null;
-  const own=[nodePt(w.a),...c.map(cellPos)],cross=own.length-1,ownL=pathLen(own),pts=[...own,cellPos(best.foe)];
-  return{k:w.k,a:w.a,b:w.b,pts,L:pathLen(pts),ownL,cross,p:0,tr:false,foe:true};
+  const own=[nodePt(w.a),...c.map(cellPos)],cross=own.length-1,ownL=pathLen(own);
+  const okF=i=>M.land[i]&&M.tid[i]>=0&&T[M.tid[i]].owner===u.owner;
+  const fr=routeCells(best.foe,cityCell(u),okF),foe=fr||foeStub(best.foe,okF);
+  const pts=[...own,...foe.map(cellPos)];if(fr)pts.push(cityPt(u));
+  return{k:w.k,a:w.a,b:w.b,pts,L:pathLen(pts),ownL,cross,p:0,tr:false,foe:true,eo:u.owner};
 }
 function buildLink(w){
   if(w.foe)return buildFoeLink(w);
@@ -215,14 +228,15 @@ function updateBotRaids(dt){
 const seaSourceFor=t=>T.filter(x=>x.owner===0&&x.id!==t.id&&portWithRaft(x)&&Math.floor(x.troops)>=2).sort((a,b)=>b.troops-a.troops)[0]||null;
 
 /* ----- Zeichnen ----- */
-/* Weg zeichnen: eigener Teil in deiner Textur, ab der Gegnergrenze als Feldweg */
+/* Weg zeichnen: eigener Teil in deiner Textur, ab der Gegnergrenze im Standard-Weg des Gegners */
 function roadDraw(g,l,p){
   const sk=skinOf('rskin',myCosm().rskin||'default'),pc=rgb(F[0].rgb);
   if(!l.foe)return roadStroke(g,l.pts,sk,pc,p,1);
   const len=l.L*p,foePts=l.pts.slice(l.cross),foeL=Math.max(0.01,l.L-l.ownL);
   if(len<=l.ownL)return roadStroke(g,l.pts,sk,pc,len/l.L,1);
   roadStroke(g,l.pts,sk,pc,l.ownL/l.L,1);
-  roadStroke(g,foePts,RFOE,pc,Math.min(1,(len-l.ownL)/foeL),1);
+  const fsk=skinOf('rskin','default'),fpc=rgb((F[l.eo]||F[0]).rgb);
+  roadStroke(g,foePts,fsk,fpc,Math.min(1,(len-l.ownL)/foeL),1);
 }
 function renderRoads(){
   const rs=Math.min(3,Math.max(1.5,RD)),c=makeCanvas(Math.round(MW*rs),Math.round(MH*rs)),g=c.getContext('2d');

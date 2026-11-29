@@ -1451,3 +1451,7 @@ grant select on public.player_of_day to authenticated;
 insert into public.news (version, title, body)
 select 'v35', 'Ranglisten und Lobby-Codes abgesichert', 'Die Ranglisten lassen sich nur noch mit einem Konto lesen – wer ohne Konto spielt, merkt davon nichts. Lobby-Codes werden jetzt aus einer sicheren Zufallsquelle erzeugt und sind damit nicht mehr vorhersagbar.'
 where not exists (select 1 from public.news where version = 'v35');
+-- News v36
+insert into public.news (version, title, body)
+select 'v36', 'Wege laufen ins Gegnerland weiter', 'Die Wege zum Gegner brechen nicht mehr an der Grenze ab: Hinter der Grenze laufen sie im Standard-Weg des Gegners in dessen Farbe weiter – quer durch sein Land bis zu seiner Hauptstadt.'
+where not exists (select 1 from public.news where version = 'v36');
