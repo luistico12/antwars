@@ -8,6 +8,8 @@ const REMOTE=!!(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY);
 /* ---- Katalog (Anzeige; maßgeblich sind die Preise in der DB-Tabelle shop_items bzw. im lokalen Fallback) ---- */
 const HATS=[['cap','Kappe',20],['beanie','Wollmütze',22],['flower','Blume',24],['party','Partyhut',26],['helmet','Helm',30],['top','Zylinder',34],['pirate','Piratenhut',38],['mushroom','Pilzhut',42],['wizard','Zaubererhut',50],['cowboy','Cowboyhut',56],['chef','Kochmütze',62],['miner','Grubenhelm',70],['viking','Wikingerhelm',80],['headphones','Kopfhörer',92],['crown','Krone',105],['halo','Heiligenschein',120],['santa','Weihnachtsmütze',140],['astro','Astronautenhelm',170],['pharaoh','Pharaonenkrone',0],['nebula','Nebelkappe',0]];
 const WORLD_FLAGS=['de','gb','us','fr','es','it','nl','pl','pt','br','ar','mx','ca','au','jp','kr','cn','in','tr','ru','ua','se','no','dk','fi','at','ch','ie','be','gr','cz','hu','ro','bg','rs','sk','si','il','sa','eg','za','bd','mk','cr'];
+/* „Ultimative“ Weltflaggen: nur mit AntWars + (wer sie früher gekauft hat, behält sie) */
+const PLUS_FLAGS=['de','cr'];
 const FLAG_NAMES={de:'Deutschland',gb:'Vereinigtes Königreich',us:'USA',fr:'Frankreich',es:'Spanien',it:'Italien',nl:'Niederlande',pl:'Polen',pt:'Portugal',br:'Brasilien',ar:'Argentinien',mx:'Mexiko',ca:'Kanada',au:'Australien',jp:'Japan',kr:'Südkorea',cn:'China',in:'Indien',tr:'Türkei',ru:'Russland',ua:'Ukraine',se:'Schweden',no:'Norwegen',dk:'Dänemark',fi:'Finnland',at:'Österreich',ch:'Schweiz',ie:'Irland',be:'Belgien',gr:'Griechenland',cz:'Tschechien',hu:'Ungarn',ro:'Rumänien',bg:'Bulgarien',rs:'Serbien',sk:'Slowakei',si:'Slowenien',il:'Israel',sa:'Saudi-Arabien',eg:'Ägypten',za:'Südafrika',bd:'Bangladesch',mk:'Nordmazedonien',cr:'Costa Rica'};
 const ANT_FLAGS=[['a_red','Rote Kolonie',30],['a_green','Blattschneider',30],['a_gold','Goldstern',32],['a_stripe','Streifen',34],['a_mound','Hügelwacht',40],['a_fungus','Pilzgarten',45],['a_swords','Kriegsbanner',52],['a_queen','Königin',60],['p_plus','AntWars +',0],['p_aurum','Goldene Kolonie',0]];
 /* Profilbild: kleines Bild als Data-URL (nur png/jpeg/webp, höchstens 30 kB), wird nur per <img> angezeigt */
@@ -29,7 +31,7 @@ const SHOP=[
   ...Object.entries(TSKINS).filter(([id])=>id!=='default').map(([id,x])=>({id:'tskin:'+id,kind:'tskin',key:id,name:x.n,price:x.price||0,plus:!x.price})),
   ...Object.entries(RSKINS).filter(([id])=>id!=='default').map(([id,x])=>({id:'rskin:'+id,kind:'rskin',key:id,name:x.n,price:x.price||0,plus:!x.price})),
   ...cosRows(HATS,'hat'),
-  ...WORLD_FLAGS.map(id=>({id:'flag:'+id,kind:'flag',key:id,name:FLAG_NAMES[id],price:['de','gb','us','fr','es','it','nl','pl'].includes(id)?1:2})),
+  ...WORLD_FLAGS.map(id=>({id:'flag:'+id,kind:'flag',key:id,name:FLAG_NAMES[id],price:PLUS_FLAGS.includes(id)?0:['gb','us','fr','es','it','nl','pl'].includes(id)?1:2,plus:PLUS_FLAGS.includes(id)})),
   ...cosRows(ANT_FLAGS,'flag').map(i=>({...i,custom:true}))
 ];
 /* Stufen aus der Preisspanne je Art (gleiche Art = gleiche Skala), Plus-Artikel sind „Ultimativ“ */
@@ -125,7 +127,9 @@ const PID=Math.random().toString(36).slice(2,8);
 const noServer=()=>new Error(REMOTE?'Server nicht erreichbar – du spielst im Gastmodus':'Kein Server konfiguriert – du spielst im Gastmodus');
 const GENERIC_AUTH_ERR='Ungültige Zugangsdaten';
 /* Namen: kein '#', keine Mehrfach-Leerzeichen, 2–20 Zeichen. Tag: vier Ziffern, Discord-Stil (Name#1234). */
-const cleanName=n=>String(n==null?'':n).replace(/[#\s]+/g,' ').trim().slice(0,20);
+/* Spalten, die ein Spieler selbst ändern darf (alles andere setzt nur der Server: Rubys, Siege, Besitz, Rollen …) */
+const PROFILE_WRITABLE=['hat','flag','crown','pattern','ship','wship','tship','bskin','tskin','rskin','avatar'];
+const cleanName=n=>String(n==null?'':n).replace(/[<>]/g,'').replace(/[#\s]+/g,' ').trim().slice(0,20);
 const randTag=()=>String(1+Math.floor(Math.random()*9999)).padStart(4,'0');
 /* 'Name#1234' → {name,tag} oder null */
 const parseNameTag=s=>{const m=/^(.+)#(\d{4})$/.exec(String(s||'').trim());if(!m)return null;const name=cleanName(m[1]);return name.length>=2?{name,tag:m[2]}:null};
@@ -184,11 +188,12 @@ const Remote={
     p={...p};    if('avatar' in p)p.avatar=safeAvatar(p.avatar);
     if('ship' in p){p.wship=p.ship;p.tship=p.ship}
     if('username' in p){const nm=cleanName(p.username);if(nm.length<2)throw new Error('Name zu kurz');delete p.username;const{error}=await AW.sb.rpc('set_username',{n:nm});if(error)throw new Error('Name konnte nicht gespeichert werden')}
+    for(const k of Object.keys(p))if(!PROFILE_WRITABLE.includes(k))delete p[k];
     if(Object.keys(p).length){const{error}=await AW.sb.from('profiles').update(p).eq('id',AW.user.id);if(error)throw new Error('Speichern nicht möglich')}
     await Remote.loadProfile()},
   async buy(id){if(SHOP_BY_ID[id]&&SHOP_BY_ID[id].plus)throw new Error('Nur mit AntWars + erhältlich');if(SHOP_BY_ID[id]&&SHOP_BY_ID[id].shipOf)throw new Error('Wird mit dem passenden Schiff freigeschaltet');const{error}=await AW.sb.rpc('buy_item',{item:id});if(error)throw new Error(error.message);await Remote.loadProfile()},
   async buyPlus(){const{error}=await AW.sb.rpc('buy_plus');if(error)throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message);await Remote.loadProfile()},
-  async redeem(code){const{data,error}=await AW.sb.rpc('redeem_code',{c:String(code||'').trim()});if(error){console.warn('redeem_code:',error.message);throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message)}await Remote.loadProfile();return data},
+  async redeem(code){const{data,error}=await AW.sb.rpc('redeem_code',{c:String(code||'').trim()});if(error){console.warn('redeem_code:',error.message);throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message)}if(typeof data==='string'&&data.startsWith('err:'))throw new Error(data.slice(4));await Remote.loadProfile();return data},
   async adminCodes(){const{data,error}=await AW.sb.rpc('admin_codes');if(error)throw new Error(/function|schema/i.test(error.message)?'Server noch nicht aktualisiert':'Keine Berechtigung');return data||[]},
   async adminCodeMake(o){const{error}=await AW.sb.rpc('admin_code_make',{c:String(o.code||'').trim(),kind:o.kind,amount:+o.amount||0,item:o.item||null,days:o.days==null||o.days===''?null:+o.days,max_uses:+o.maxUses||1,note:o.note||''});if(error)throw new Error(error.message)},
   async adminCodeOff(code){const{error}=await AW.sb.rpc('admin_code_off',{c:code});if(error)throw new Error(error.message)},
@@ -211,7 +216,7 @@ const Remote={
   async friendRespond(id,acc){const{error}=await AW.sb.rpc('friend_respond',{fid:id,acc:!!acc});if(error)throw new Error('Nicht möglich')},
   async friendRemove(id){const{error}=await AW.sb.rpc('friend_remove',{fid:id});if(error)throw new Error('Nicht möglich')},
   async lobbies(){const{data}=await AW.sb.from('lobbies').select('*').eq('is_public',true).eq('status','open').order('created_at',{ascending:false}).limit(30);return data||[]},
-  async lobbyCreate(l){const{data,error}=await AW.sb.from('lobbies').insert({...l,host:AW.user.id,host_name:AW.name}).select().single();if(error){console.warn('lobby insert:',error.message);throw new Error(/relation|schema cache|column/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':'Lobby konnte nicht erstellt werden')}return data},
+  async lobbyCreate(l){const{data,error}=await AW.sb.from('lobbies').insert({name:String(l.name||'Lobby').slice(0,40),is_public:!!l.is_public,diff:['easy','normal','hard'].includes(l.diff)?l.diff:'normal',max:Math.max(2,Math.min(8,parseInt(l.max,10)||8)),seed:parseInt(l.seed,10)||0,host:AW.user.id,host_name:String(AW.name||'').slice(0,40)}).select().single();if(error){console.warn('lobby insert:',error.message);throw new Error(/relation|schema cache|column/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':'Lobby konnte nicht erstellt werden')}return data},
   async lobbyFind(code){const{data,error}=await AW.sb.rpc('find_lobby',{c:String(code).trim().toLowerCase()});if(error){console.warn('find_lobby:',error.message);throw new Error(/function|schema cache|relation/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':'Lobby konnte nicht gesucht werden')}return data&&data[0]||null},
   async lobbyUpdate(code,p){await AW.sb.from('lobbies').update(p).eq('code',code)},
   async lobbyClose(code){await AW.sb.from('lobbies').delete().eq('code',code)},
@@ -388,6 +393,7 @@ const Local={
   }
 };
 const DEFAULT_NEWS=[
+  {id:'d39',version:'v29',title:'Deutschland und Costa Rica sind jetzt ultimativ, dazu mehr Sicherheit',body:'Die Flaggen Deutschland und Costa Rica sind jetzt ultimativ: Du bekommst sie mit AntWars +, im Shop kaufen kannst du sie nicht mehr. Wer sie schon besitzt, behält sie. Außerdem haben wir die Sicherheit verbessert: Spielernamen werden im Spiel überall sicher angezeigt, Eingaben und Einlöse-Codes sind besser gegen Missbrauch geschützt, und die Seite lädt nur noch Inhalte von vertrauenswürdigen Quellen.',created_at:'2026-11-29T09:30:00Z'},
   {id:'d38',version:'v28',title:'Neue Flagge Costa Rica und Suche bei den Flaggen',body:'Neu bei den Weltflaggen: Costa Rica. Außerdem gibt es bei den Reitern Weltflaggen und Ameisenflaggen im Shop und im Inventar ein Suchfeld: Tippe einen Teil des Namens, und nur die passenden Flaggen bleiben sichtbar.',created_at:'2026-11-28T18:20:00Z'},
   {id:'d37',version:'v27',title:'Gegner-Hauptstädte erzeugen keine Truppen mehr',body:'Die Truppen-Erzeugung der Gegner ist gedrosselt: Gegnerische Hauptstädte erzeugen keine neuen Soldaten mehr, und kleine Gegner-Städte erzeugen nur noch einen Bruchteil von dem, was deine Städte schaffen. Gegner wachsen dadurch vor allem durch Eroberungen und nicht mehr durch Nachschub. Die Schwierigkeit bestimmt weiter das Tempo: Leicht 70 Prozent, Normal 100 Prozent, Schwer 130 Prozent der (kleinen) Rate. Deine eigene Truppenerzeugung bleibt unverändert.',created_at:'2026-11-28T18:10:00Z'},
   {id:'d36',version:'v26',title:'Gegner-Städte erzeugen jetzt Truppen wie deine',body:'Gegner-Städte erzeugen jetzt Truppen nach derselben Formel wie deine: Je größer das Gebiet und je mehr Außenposten, desto schneller wachsen die Soldaten – nicht mehr nur ein fester Wert für Hauptstadt und Städte. Die Schwierigkeit bestimmt das Tempo: Leicht 70 Prozent, Normal genauso schnell wie du, Schwer 130 Prozent. Damit bist du auf Normal nicht mehr im Vorteil, wenn du viele Gebiete hältst, und Gegner mit großem Reich werden spürbar stärker.',created_at:'2026-11-28T17:00:00Z'},

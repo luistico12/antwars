@@ -1408,3 +1408,8 @@ insert into public.shop_items(id,price) values ('flag:cr',2) on conflict (id) do
 insert into public.news (version, title, body)
 select 'v28', 'Neue Flagge Costa Rica und Suche bei den Flaggen', 'Neu bei den Weltflaggen: Costa Rica. Außerdem gibt es bei den Reitern Weltflaggen und Ameisenflaggen im Shop und im Inventar ein Suchfeld: Tippe einen Teil des Namens, und nur die passenden Flaggen bleiben sichtbar.'
 where not exists (select 1 from public.news where version = 'v28');
+-- Sicherheits-Härtung und ultimative Flaggen (v29): siehe supabase/migrations/20261129_security_hardening.sql und 20261129_flags_ultimate.sql (von Hand im SQL-Editor ausführen).
+-- News v29
+insert into public.news (version, title, body)
+select 'v29', 'Deutschland und Costa Rica sind jetzt ultimativ, dazu mehr Sicherheit', 'Die Flaggen Deutschland und Costa Rica sind jetzt ultimativ: Du bekommst sie mit AntWars +, im Shop kaufen kannst du sie nicht mehr. Wer sie schon besitzt, behält sie. Außerdem haben wir die Sicherheit verbessert: Spielernamen werden im Spiel überall sicher angezeigt, Eingaben und Einlöse-Codes sind besser gegen Missbrauch geschützt, und die Seite lädt nur noch Inhalte von vertrauenswürdigen Quellen.'
+where not exists (select 1 from public.news where version = 'v29');

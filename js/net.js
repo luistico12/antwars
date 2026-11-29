@@ -85,7 +85,7 @@ const NET={role:null,ch:null,live:false,players:[],humans:[],ready:{},fid:0,host
   /* ---------- Gast ---------- */
   applyInit(s){
     SIMV=s.sm||2;this.fid=s.fids[PID];this.hostPid=s.hp;diffKey=s.d;const V=h=>this.V(h),nf=[];
-    s.Fi.forEach((f,h)=>{const i=V(h);nf[i]={id:i,isPlayer:i===0,human:!!f.hum,name:i===0?'Du':f.n,species:f.sp,rgb:f.rgb,alive:!!s.F[h],capital:s.C[h],allied:false,dipCool:0,hurt:-999,timer:99,cosm:cosmClean(f.c)}});
+    s.Fi.forEach((f,h)=>{const i=V(h);nf[i]={id:i,isPlayer:i===0,human:!!f.hum,name:i===0?'Du':(cleanName(f.n)||'Spieler'),species:f.sp,rgb:f.rgb,alive:!!s.F[h],capital:s.C[h],allied:false,dipCool:0,hurt:-999,timer:99,cosm:cosmClean(f.c)}});
     F=nf;
     T.forEach((x,i)=>{const d=s.T[i];x.owner=V(d[0]);x.troops=d[1];x.isCap=!!d[2];x.str=newStr();if(x.owner!==0)x.col=null});
     marches=[];fxs=[];gtime=s.gt;ownDirty=true;strDirty=true;this.live=true;

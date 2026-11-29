@@ -265,7 +265,7 @@ function renderStat(){
   }else if(statKey==='heat'){
     const hs=heatStage();
     h=`<div><h3>Fahndungsstufe ${hs} / 5</h3><div style="height:10px;background:var(--soil-3);margin:6px 0"><div style="height:10px;width:${H.v}%;background:${hs>=4?'#e0523d':hs>=2?'#f0b94a':'#9be86a'}"></div></div><p class="mini">Je mehr verschiedene Gegner du angreifst, desto schneller steigt sie. Hohe Stufen locken Angriffe auf dich, machen Bündnisse unwahrscheinlicher und sinken langsam wieder.</p></div>
-    <div><h3>Bündnisse</h3><dl class="kv">${F.filter(f=>!f.isPlayer).map(f=>`<dt>${f.name}</dt><dd>${!f.alive?'besiegt':f.allied?'verbündet':'neutral'}</dd>`).join('')}</dl></div>`;
+    <div><h3>Bündnisse</h3><dl class="kv">${F.filter(f=>!f.isPlayer).map(f=>`<dt>${esc(f.name)}</dt><dd>${!f.alive?'besiegt':f.allied?'verbündet':'neutral'}</dd>`).join('')}</dl></div>`;
   }
   setHTML(p,h);
 }
@@ -339,7 +339,7 @@ $('#facList').addEventListener('click',e=>{
 });
 function facHTML(){
   return F.map(f=>{const n=T.filter(t=>t.owner===f.id).length;
-    let h=`<div class="fac ${f.alive?'':'dead'}"><i style="--c:${rgb(f.rgb)}"></i><span>${f.name} · ${SP[f.species].name}</span><b>${f.alive?n:0}</b></div>`;
+    let h=`<div class="fac ${f.alive?'':'dead'}"><i style="--c:${rgb(f.rgb)}"></i><span>${esc(f.name)} · ${SP[f.species].name}</span><b>${f.alive?n:0}</b></div>`;
     if(!f.isPlayer&&f.alive)h+=`<div class="dipl mini"><span>${f.allied?'Verbündet':f.dipCool>0?'Verhandlung in '+Math.ceil(f.dipCool)+'s':'Neutral'}</span><button class="btn" type="button" data-ally="${f.id}"${!f.allied&&f.dipCool>0?' disabled':''}>${f.allied?'Bündnis lösen':'Bündnis vorschlagen'}</button></div>`;
     return h}).join('');
 }
@@ -351,7 +351,7 @@ function updateSide(){
   else{
     const t=T[selT],q=TERR[t.terrain],own=t.owner===0,cmd=own;
     const stt=(t.str.out?`Außenposten ${t.str.out}`:'')+(t.walls&&t.walls.length?` · Wälle ${t.walls.length}`:'')+(portsOf(t).length?` · Häfen ${portsOf(t).length}`:'');
-    info.innerHTML=`<dt>Name</dt><dd>${t.name}</dd><dt>Gelände</dt><dd>${q.name}</dd><dt>Besitzer</dt><dd>${t.owner<0?'Wilde Ameisen':F[t.owner].name}</dd><dt>Soldaten</dt><dd>${Math.floor(t.troops)}</dd>`
+    info.innerHTML=`<dt>Name</dt><dd>${t.name}</dd><dt>Gelände</dt><dd>${q.name}</dd><dt>Besitzer</dt><dd>${t.owner<0?'Wilde Ameisen':esc(F[t.owner].name)}</dd><dt>Soldaten</dt><dd>${Math.floor(t.troops)}</dd>`
       +(t.isCap?'<dt>Status</dt><dd>Hauptstadt</dd>':'')+(own&&!t.isCap?`<dt>Ertrag</dt><dd>${q.food?'+'+fmt(q.food*60)+' Blätter/Min ':''}${q.mat?'+'+fmt(q.mat*60)+' Erde/Min':''}</dd>`:'')+(stt?`<dt>Bauten</dt><dd>${stt}</dd>`:'')+(t.item?`<dt>Powerup</dt><dd>${PW[t.item.type]} +${t.item.pct}%</dd>`:'');
     setHTML($('#openBox'),own&&t.col?`<button class="btn primary" type="button" data-open="${t.id}">Kolonie öffnen</button>`:'');
     const can=cmd&&Math.floor(t.troops)>=2;send.hidden=!can;

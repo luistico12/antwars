@@ -184,7 +184,7 @@ function plusBanner(){
     <div class="plushead"><span class="pluslogo">+</span><div class="plustx"><b>AntWars +</b><small>${plusTxt()}</small></div><span class="sp"></span>
       ${AW.plusActive?'':`<button class="btn pri" id="plusBuy" type="button">${ico('plus')} ${PLUS_COST} ${ico('ruby')}</button>`}</div>
     <div class="plusperks">
-      <span>${ico('hat')} 16 ${t('exklusive Stücke')}</span><span>${ico('star')} + ${t('vor dem Namen')}</span>
+      <span>${ico('hat')} ${PLUS_IDS.length} ${t('exklusive Stücke')}</span><span>${ico('star')} + ${t('vor dem Namen')}</span>
     </div></div>`;
 }
 /* Detailansicht einer Kosmetik (Bild 4+5) */
@@ -193,7 +193,7 @@ function cosModal(id){
   const p=AW.profile||{},own=ownsItem(p,i.id),eq=cosEq(i,p),plusT=AW.plusActive,miss=Math.max(0,i.price-(p.rubys||0));
   const sib=SHOP.filter(x=>!x.plus&&x.kind===i.kind&&x.id!==i.id).slice(0,6);
   let foot;
-  if(i.plus&&!plusT)foot=`<button class="shbuy big t-ultimate" data-plus="1" type="button">${ico('plus')} ${t('Mit AntWars + freischalten')}</button>`;
+  if(i.plus&&!plusT&&!own)foot=`<button class="shbuy big t-ultimate" data-plus="1" type="button">${ico('plus')} ${t('Mit AntWars + freischalten')}</button>`;
   else if(own)foot=`<button class="shbuy big equ ${eq?'on':''}" data-eq="${i.id}" type="button">${eq?t('Ablegen'):t('Ausrüsten')}</button>`;
   else if(i.shipOf)foot=`<div class="missing">${t('Wird mit dem passenden Schiff freigeschaltet')}</div><button class="shbuy big" data-goship="1" type="button">${ico('map')} ${t('Zu den Schiffen')}</button>`;
   else if(miss>0)foot=`<div class="missing">${t('Es fehlen')} <b>${num(miss)} ${ico('ruby')}</b></div><button class="shbuy big quest" data-go="achievements" type="button">${ico('trophy')} ${t('Zu den Quests')}</button>`;
@@ -240,7 +240,7 @@ S.shop=()=>{
   const card=i=>{
     const own=ownsItem(p,i.id),eq=cosEq(i,p);
     let act;
-    if(i.plus&&!AW.plusActive)act=`<button class="shbuy t-ultimate" data-plus="1" type="button">${ico('plus')} AntWars +</button>`;
+    if(i.plus&&!AW.plusActive&&!own)act=`<button class="shbuy t-ultimate" data-plus="1" type="button">${ico('plus')} AntWars +</button>`;
     else if(own)act=`<button class="shbuy equ ${eq?'on':''}" data-eq="${i.id}" type="button">${eq?t('Ablegen'):t('Ausrüsten')}</button>`;
     else if(i.shipOf)act=`<button class="shbuy" disabled type="button">${t('Im Schiff enthalten')}</button>`;
     else act=`<button class="shbuy t-${i.tier}" data-buy="${i.id}" type="button">${num(i.price)} ${ico('ruby')}</button>`;
@@ -299,7 +299,7 @@ S.inventory=()=>{
     ${plusM?plusBanner():''}
     ${plusM?'':flagSearchBox(tab)}
     <div class="shgrid">${moreCard}${items.map(card).join('')}</div>
-    ${!items.length?`<div class="msg">${plusM?(LANG==='de'?'Mit AntWars + bekommst du zwei exklusive Stücke je Kosmetik-Art.':'AntWars + gives you two exclusive items for every cosmetic type.'):(LANG==='de'?'Hier liegt noch nichts. Im Shop kaufst du Kosmetik mit Rubys aus Quests.':'Nothing here yet. Buy cosmetics in the shop with Rubys from quests.')}</div>`:''}`);
+    ${!items.length?`<div class="msg">${plusM?(LANG==='de'?'Mit AntWars + bekommst du exklusive Stücke für jede Kosmetik-Art.':'AntWars + gives you exclusive items for every cosmetic type.'):(LANG==='de'?'Hier liegt noch nichts. Im Shop kaufst du Kosmetik mit Rubys aus Quests.':'Nothing here yet. Buy cosmetics in the shop with Rubys from quests.')}</div>`:''}`);
 };
 S.inventory.bind=p=>{
   p.querySelectorAll('#invP [data-p]').forEach(b=>b.onclick=()=>{UI.invPlus=b.dataset.p==='1';render()});

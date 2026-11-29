@@ -118,7 +118,9 @@ AW.on(()=>{renderHeader();if(SCR.cur&&!$('#scr').hidden&&!UI.noRerender)render()
 function adRender(){
   const el=$('#adSlot');
   if(CONSENT.ads){
-    el.innerHTML='<img src="img/ad.png" alt="Werbung" onerror="this.parentNode.innerHTML=\'<span>Werbefläche<br>160 × 600</span>\'">';
+    /* Kein Inline-Handler (die Content-Security-Policy verbietet ihn): Fehler-Fallback per Eigenschaft */
+    el.innerHTML='<img src="img/ad.png" alt="Werbung">';
+    const im=el.firstChild;im.onerror=()=>{el.innerHTML='<span>Werbefläche<br>160 × 600</span>'};
   }else el.innerHTML=`<span>${t('Werbung')}<br><small>${CONSENT.set?'deaktiviert':''}</small></span>`;
 }
 

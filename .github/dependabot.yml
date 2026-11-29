@@ -1,0 +1,9 @@
+# Meldet bekannte Lücken und neue Versionen der per CDN geladenen Bibliothek (siehe package.json).
+# Nach einem Update: die Version auch in js/backend.js (jsDelivr-URL) ändern, am besten mit SRI-Hash.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
