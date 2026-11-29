@@ -1,7 +1,8 @@
 /* ===== Automatische Wege, kosmetische Händler, Kriegsschiffe und Seeüberfälle der Bots =====
    Wege entstehen von selbst: Stadt zu Stadt (benachbarte eigene Gebiete), Hafen zu Stadt und Außenposten zu Stadt.
    Auf jedem Weg läuft ein Ameisenhändler. Betritt er ein Gebäude, lässt er einen kleinen Teil Material da. */
-const TRADE={mat:0.7,food:0.5,spd:38,stay:1.2};
+/* Jeder Händler bringt eine ganze Menge entweder Erde oder Blätter mit, damit man die Zahl über dem Gebäude sieht */
+const TRADE={amt:2,spd:38,stay:1.2};
 const WAR_COST={mat:70,food:35},WAR_RANGE=90,WAR_MAX=2,WAR_PLACE=300;
 /* Handelsschiffe: fahren von Hafen zu Hafen und bringen Erde und Blätter ein */
 const SHIP_TRADE={mat:2.6,food:1.6,spd:46,stay:2.2,max:4};
@@ -35,6 +36,9 @@ function wantLinks(){
     if(t.str.out>0)L.push({k:'o'+t.id,a:{t,kind:'out'},b:{t,kind:'city'}});
     else t.outp=null;
     for(const j of t.adj){const u=T[j];if(u.id>t.id&&u.owner===0)L.push({k:`c${t.id}-${u.id}`,a:{t,kind:'city'},b:{t:u,kind:'city'}})}
+    /* Wege führen auch zum nächsten Gegner: bis zur Grenze in deiner Textur, dahinter als Feldweg */
+    const foes=t.adj.map(j=>T[j]).filter(u=>u.owner>0).sort((p,q)=>Math.hypot(p.cx-t.cx,p.cy-t.cy)-Math.hypot(q.cx-t.cx,q.cy-t.cy));
+    if(foes.length)L.push({k:`x${t.id}-${foes[0].id}`,a:{t,kind:'city'},b:{t:foes[0],kind:'city'},foe:true});
   }
   return L;
 }
@@ -50,7 +54,26 @@ function landRoute(from,to){
   if(prev[to]===-2)return null;
   const cells=[];for(let k=to;k>=0;k=prev[k])cells.push(k);cells.reverse();return cells;
 }
+/* Weg zum Gegner: eigener Teil über eigene Zellen, an der Grenze wechselt die Textur */
+const RFOE={w:2,body:'#6f4f2e',edge:'#1d1208',dash:'#dcb87e'};
+function buildFoeLink(w){
+  /* M.bp speichert je Richtung die Grenzzellen: key t-u sind die Zellen von t, key u-t die von u */
+  const t=w.a.t,u=w.b.t,bp=M.bp&&M.bp.get(t.id+'-'+u.id);
+  if(!bp||!bp.length)return null;
+  let best=null,bd=1e9;
+  for(const q of bp){
+    const oi=cellOf(q[0],q[1]);if(oi<0||M.tid[oi]!==t.id)continue;
+    const x=oi%GW,y=(oi/GW)|0;
+    for(const[dx,dy]of N4){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const ni=ny*GW+nx;if(M.tid[ni]!==u.id)continue;
+      const d=Math.hypot(x-t.lx,y-t.ly);if(d<bd){bd=d;best={mine:oi,foe:ni}}}
+  }
+  if(!best)return null;
+  const c=landRoute(cityCell(t),best.mine);if(!c)return null;
+  const own=[nodePt(w.a),...c.map(cellPos)],cross=own.length-1,ownL=pathLen(own),pts=[...own,cellPos(best.foe)];
+  return{k:w.k,a:w.a,b:w.b,pts,L:pathLen(pts),ownL,cross,p:0,tr:false,foe:true};
+}
 function buildLink(w){
+  if(w.foe)return buildFoeLink(w);
   const c=landRoute(nodeCell(w.a),nodeCell(w.b));if(!c)return null;
   /* Keine Glättung: der Weg läuft eckig über die Rasterzellen und trifft sich an Kreuzungen */
   const all=[nodePt(w.a),...c.map(cellPos),nodePt(w.b)];
@@ -70,7 +93,7 @@ function syncRoads(){
 }
 function computeConn(){
   const par=new Map(),f=x=>{while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x)}return x};
-  for(const l of links){if(l.p<1||l.a.kind!=='city'||l.b.kind!=='city')continue;for(const id of[l.a.t.id,l.b.t.id])if(!par.has(id))par.set(id,id);par.set(f(l.a.t.id),f(l.b.t.id))}
+  for(const l of links){if(l.p<1||l.foe||l.a.kind!=='city'||l.b.kind!=='city')continue;for(const id of[l.a.t.id,l.b.t.id])if(!par.has(id))par.set(id,id);par.set(f(l.a.t.id),f(l.b.t.id))}
   roadConn=new Map();for(const id of par.keys())roadConn.set(id,f(id));
 }
 function roadLink(a,b){
@@ -81,16 +104,18 @@ function roadLink(a,b){
 /* ----- Händler und Bauzeit ----- */
 function enterNode(tr,n){
   tr.dir*=-1;tr.in=TRADE.stay;
-  if(!G||n.t.owner!==0)return;
-  G.mat=Math.min(G.matCap,G.mat+TRADE.mat);G.food=Math.min(G.foodCap,G.food+TRADE.food);
-  
+  if(!G||typeof started==='undefined'||!started||n.t.owner!==0)return;
+  /* Der Händler hat entweder Erde oder Blätter geladen und lässt sie am Gebäude */
+  const mat=Math.random()<0.5,amt=TRADE.amt;
+  if(mat)G.mat=Math.min(G.matCap,G.mat+amt);else G.food=Math.min(G.foodCap,G.food+amt);
+  if(typeof addFloat==='function'){const[x,y]=nodePt(n);addFloat(x,y-24,`+${amt} ${mat?'Erde':'Blätter'}`,mat?'#c8a05a':'#8fdc6a')}
 }
 function updateTrade(dt){
   syncT-=dt;if(syncT<=0){syncT=1;syncRoads()}
   let act=0,done=false;
   for(const l of links){if(l.p>=1)continue;if(act>=6)break;act++;l.p=Math.min(1,l.p+dt/(1.5+l.L/CS*0.12));if(l.p>=1)done=true}
   if(done){roadDirty=true;roadConn=null}
-  for(const l of links)if(l.p>=1&&!l.tr){l.tr=true;traders.push({l,d:Math.random()*l.L,dir:Math.random()<0.5?1:-1,in:0})}
+  for(const l of links)if(l.p>=1&&!l.tr){l.tr=true;if(!l.foe)traders.push({l,d:Math.random()*l.L,dir:Math.random()<0.5?1:-1,in:0})}
   traders=traders.filter(tr=>links.includes(tr.l));
   for(const tr of traders){
     if(tr.in>0){tr.in-=dt;continue}
@@ -190,10 +215,19 @@ function updateBotRaids(dt){
 const seaSourceFor=t=>T.filter(x=>x.owner===0&&x.id!==t.id&&portWithRaft(x)&&Math.floor(x.troops)>=2).sort((a,b)=>b.troops-a.troops)[0]||null;
 
 /* ----- Zeichnen ----- */
+/* Weg zeichnen: eigener Teil in deiner Textur, ab der Gegnergrenze als Feldweg */
+function roadDraw(g,l,p){
+  const sk=skinOf('rskin',myCosm().rskin||'default'),pc=rgb(F[0].rgb);
+  if(!l.foe)return roadStroke(g,l.pts,sk,pc,p,1);
+  const len=l.L*p,foePts=l.pts.slice(l.cross),foeL=Math.max(0.01,l.L-l.ownL);
+  if(len<=l.ownL)return roadStroke(g,l.pts,sk,pc,len/l.L,1);
+  roadStroke(g,l.pts,sk,pc,l.ownL/l.L,1);
+  roadStroke(g,foePts,RFOE,pc,Math.min(1,(len-l.ownL)/foeL),1);
+}
 function renderRoads(){
   const rs=Math.min(3,Math.max(1.5,RD)),c=makeCanvas(Math.round(MW*rs),Math.round(MH*rs)),g=c.getContext('2d');
-  g.scale(rs,rs);const sk=skinOf('rskin',myCosm().rskin||'default'),pc=rgb(F[0].rgb);
-  for(const l of links)if(l.p>=1)roadStroke(g,l.pts,sk,pc,1,1);
+  g.scale(rs,rs);
+  for(const l of links)if(l.p>=1)roadDraw(g,l,1);
   return c;
 }
 function drawRoadLayer(g,now){
@@ -201,7 +235,7 @@ function drawRoadLayer(g,now){
   const sk=skinOf('rskin',myCosm().rskin||'default'),pc=rgb(F[0].rgb),sig=(myCosm().rskin||'')+'|'+RD+'|'+links.filter(l=>l.p>=1).length;
   if(roadDirty||sig!==roadSig){roadCanvas=renderRoads();roadDirty=false;roadSig=sig}
   if(roadCanvas){const sm=g.imageSmoothingEnabled;g.imageSmoothingEnabled=true;g.drawImage(roadCanvas,0,0,MW,MH);g.imageSmoothingEnabled=sm}
-  for(const l of links)if(l.p<1)roadStroke(g,l.pts,sk,pc,l.p,1);
+  for(const l of links)if(l.p<1)roadDraw(g,l,l.p);
   const ts=myCosm().tskin||'default';
   for(const tr of traders){
     if(tr.in>0)continue;

@@ -1433,3 +1433,8 @@ where not exists (select 1 from public.news where version = 'v32');
 insert into public.news (version, title, body)
 select 'v33', 'Uhr und Schutzzeit laufen ständig weiter', 'Spielzeit und Schutzzeit oben rechts tickten bisher nur, wenn du auf der Weltkarte etwas angeklickt hast – in der Kolonie standen sie still. Jetzt laufen beide in Kolonie und Weltkarte gleichmäßig im Sekundentakt mit, und die Schutz-Pille verschwindet pünktlich, wenn die Schutzzeit vorbei ist.'
 where not exists (select 1 from public.news where version = 'v33');
+
+-- News v34
+insert into public.news (version, title, body)
+select 'v34', 'Gegner greifen wieder an, Wege bis zur Grenze, Händler mit Ware', 'Die gegnerischen Kolonien erzeugen wieder Truppen: Ihre Hauptstädte füllen sich langsam, sie bauen Außenposten und Wälle und greifen neutrales Land und dich an. Deine Wege laufen jetzt auch zum nächsten Gegner – bis zur Grenze in deiner Weg-Textur, auf der anderen Seite als Feldweg. Händler bringen eine ganze Ladung Erde oder Blätter mit, und die Menge steht als Zahl über dem Gebäude, an dem sie abgeladen haben.'
+where not exists (select 1 from public.news where version = 'v34');

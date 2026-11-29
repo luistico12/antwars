@@ -45,7 +45,6 @@ Client meldet Statistik (serverseitig gedeckelt), Lobby-Chat über öffentliche 
 
 Beim Release außerdem in `index.html` die Versionsparameter (`css/ui.css?v=…`, alle `js/*.js?v=…`) auf die neue Version setzen – GitHub Pages liefert Dateien zehn Minuten aus dem Browser-Cache, sonst sehen Spieler weiter die alte Oberfläche.
 
-Add this "Before shipping" section to this project's agent instructions so every future session follows it. Put it in AGENTS.md at the project root (create the file if it doesn't exist). If the project also has CLAUDE.md or Cursor rules (.cursor/rules), add it there too. Don't change anything else.
 
 ## Before shipping
 Before telling me this app is ready to ship:

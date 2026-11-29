@@ -189,14 +189,18 @@ function updateWorld(dt){
   for(const t of T){
     /* Deine Gebiete erzeugen langsam Ameisen – kleine Städte weniger als die Hauptstadt, Außenposten helfen mit.
        Eigene Gebiete: die eigene Hauptstadt erzeugt nichts, jede kleine Stadt genau eine Ameise pro Spielminute.
-       Gegner: die Hauptstadt erzeugt nichts, kleine Städte nur einen Bruchteil (Schwierigkeit skaliert das Tempo). */
+       Gegner: auch ihre Hauptstadt erzeugt (sie starten nur mit ihr), kleine Städte einen Bruchteil; Schwierigkeit skaliert das Tempo. */
     if(t.owner===0){
       const cells=t.cells?t.cells.length:20,mx=Math.max(6,Math.round(cells*0.55)+(t.isCap?10:0))+3*t.str.out;
       if(!t.isCap&&t.troops<mx)t.troops=Math.min(mx,t.troops+dt/60)
     }
-    else if(t.owner>0&&!F[t.owner].human&&!t.isCap){
-      const cells=t.cells?t.cells.length:20,mx=Math.max(6,Math.round(cells*0.4))+3*t.str.out;
-      if(t.troops<mx)t.troops=Math.min(mx,t.troops+(0.003*cells+0.02*t.str.out)*D.regen*dt)
+    else if(t.owner>0&&!F[t.owner].human){
+      const cells=t.cells?t.cells.length:20;
+      /* Hauptstädte der Gegner fassen mehr Truppen, sonst kommen sie nie über ihre Reserve und greifen nie an */
+      const mx=(t.isCap?Math.max(10,Math.round(cells*0.5))+12:Math.max(6,Math.round(cells*0.4)))+3*t.str.out;
+      /* Auch die Hauptstadt der Gegner erzeugt langsam Truppen – sie starten nur mit ihr und wären sonst für immer bewegungslos */
+      const rate=(t.isCap?0.09:0.003*cells+0.02*t.str.out)*D.regen;
+      if(t.troops<mx)t.troops=Math.min(mx,t.troops+rate*dt)
     }
   }
   for(let i=marches.length-1;i>=0;i--){const m=marches[i];
@@ -226,7 +230,7 @@ function botThink(f){
     const avail=Math.floor(t.troops)-(t.isCap?8:4);if(avail<6)continue;
     const send=Math.floor(avail*0.85);
     for(const ai of t.adj){const a=T[ai];if(a.owner===f.id)continue;if(f.allied&&a.owner===0)continue;
-      const need=D.ratio-(a.owner===0?hs*0.1:0);
+      const need=D.ratio-(a.owner===0?hs*0.1:0)-(a.owner<0?0.25:0);
       const ratio=send*atkMul(f)/Math.max(1,defPower(a,t.id));if(ratio<need)continue;
       const sc=ratio+(a.owner<0?0.4:0)+(a.isCap?0.8:0)+(a.owner===0?0.2+hs*0.45:0)+Math.random()*0.3;
       if(sc>bs){bs=sc;best={t,a,send}}}
