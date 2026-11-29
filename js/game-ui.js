@@ -310,7 +310,7 @@ function refreshLive(){
   });
   let hint;
   if(col.buildSel==='tunnel')hint='<b>Tunnelansicht</b> (Taste T): <span style="color:#7fe69a">grün</span> = gegraben, <span style="color:#ff8a70">rot</span> = unbebaubar. <b>Linksklick</b> markiert eine Zelle, <b>Klick halten und ziehen</b> malt mehrere. Rechtsklick oder T beendet.';
-  else if(col.buildSel)hint=`Bauen: <b>${ROOMS[col.buildSel].n}</b>. Klicke eine Zelle neben einem Gang oder im Hügel. Gleiche Räume nebeneinander verschmelzen. Rechtsklick bricht ab.`;
+  else if(col.buildSel)hint=`Bauen: <b>${ROOMS[col.buildSel].n}</b>. Klicke eine Zelle neben einem Gang oder im Hügel, <b>Klick halten und ziehen</b> baut mehrere. Gleiche Räume nebeneinander verschmelzen. Rechtsklick bricht ab.`;
   else if(col.pin)hint=roomInfo(col,col.pin.c,col.pin.r)||'';
   else hint=`<b>${t.name}</b>${t.isCap?' (Hauptstadt)':''} · Wasser: ${WATER_N[col.water.size]}. Im Reiter <b>Räume</b> wählst du, was gebaut wird. Fahre mit der Maus über etwas für Details.`;
   setHTML($('#hint'),hint);
@@ -384,7 +384,7 @@ function warp(dir,id){
     setTimeout(()=>{to.classList.remove('warp-arrive-out','warp-arrive-in');warping=false},550);
   },450);
 }
-/* Baumodus: Rechtsklick halten und über Zellen ziehen baut mehrere (kurzer Rechtsklick bricht ab) */
+/* Baumodus: Linksklick halten und über Zellen ziehen baut mehrere (kurzer Rechtsklick bricht ab) */
 function rpaintCell(p,c,r){
   const k=c+','+r;if(p.seen.has(k))return;p.seen.add(k);
   const why=canPlace(col.buildSel,c,r);if(why){if(/Material|Blätter/.test(why))p.low=true;return}
@@ -395,7 +395,7 @@ function rpaintStep(c,r){
   if(!p.on){if(c===p.c0&&r===p.r0&&performance.now()-p.t0<180)return;p.on=true;rpaintCell(p,p.c0,p.r0)}
   rpaintCell(p,c,r);
 }
-let drag=null;
+let drag=null,skipClick=false;
 function startDrag(e,cam,el,W,Hh){drag={sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y,moved:false,cam,el,W,Hh};try{el.setPointerCapture(e.pointerId)}catch(_){}}
 function moveDrag(e){
   if(!drag)return false;
@@ -404,9 +404,10 @@ function moveDrag(e){
   return drag.moved;
 }
 cv.addEventListener('pointerdown',e=>{
-  if(e.button===2&&col&&col.buildSel&&col.buildSel!=='tunnel'){
+  skipClick=false;
+  if(e.button===0&&col&&col.buildSel&&col.buildSel!=='tunnel'){
     const[x,y]=colWorld(e);col.rpaint={t0:performance.now(),c0:clamp(Math.floor(x/CELLW),0,COLS-1),r0:clamp(Math.floor(y/CELLH),0,ROWS-1),n:0,on:false,low:false,seen:new Set()};
-    try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}
+    try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
   if(e.button===2){startDrag(e,ccam,cv,VW,VH);e.preventDefault();return}
   if(e.button===0&&col&&col.buildSel==='tunnel'){
     const[x,y]=colWorld(e);col.paint={n:0,bad:0,low:0,last:null};try{cv.setPointerCapture(e.pointerId)}catch(_){}
@@ -423,14 +424,16 @@ cv.addEventListener('pointermove',e=>{
 });
 cv.addEventListener('pointerup',e=>{
   if(e.button===0&&col&&col.paint){endPaint();refreshLive();return}
-  if(e.button===2&&col&&col.rpaint){const p=col.rpaint;col.rpaint=null;if(!p.on)col.buildSel=null;else{if(p.n>0)toast(`${ROOMS[col.buildSel].n}: ${p.n} gebaut`,'good');else if(p.low)toast('Zu wenig Material','bad')}dockDirty=true;refreshLive();return}
+  if(e.button===0&&col&&col.rpaint){const p=col.rpaint;col.rpaint=null;if(p.on){skipClick=true;if(p.n>0)toast(`${ROOMS[col.buildSel].n}: ${p.n} gebaut`,'good');else if(p.low)toast('Zu wenig Material','bad')}dockDirty=true;refreshLive();return}
   if(e.button!==2||!drag||drag.el!==cv)return;const moved=drag.moved;drag=null;
   if(!moved&&col){col.buildSel=null;col.pin=null;refreshLive()}
 });
 cv.addEventListener('pointercancel',()=>{if(col&&col.paint)endPaint()});
 cv.addEventListener('pointerleave',()=>{if(col)col.hover=null;hideTip()});
 cv.addEventListener('click',e=>{
-  if(!col||e.button!==0)return;const[x,y]=colWorld(e);
+  if(!col||e.button!==0)return;
+  if(skipClick){skipClick=false;return}
+  const[x,y]=colWorld(e);
   const c=clamp(Math.floor(x/CELLW),0,COLS-1),r=clamp(Math.floor(y/CELLH),0,ROWS-1);
   col.hover={c,r};
   if(col.buildSel==='tunnel')return;

@@ -7,6 +7,8 @@
     const cam=()=>kind==='c'?ccam:mcam,W=kind==='c'?VW:MW,Hh=kind==='c'?VH:MH;
     const clampIt=()=>kind==='c'?clampCam():clampMapCam();
     const world=e=>kind==='c'?colWorld(e):mapWorld(e);
+    /* Im Baumodus malt der Finger (links ziehen) und verschiebt nicht die Kamera */
+    const painting=()=>kind==='c'&&col&&(col.rpaint||col.paint);
     function longPress(pt){
       supUntil=Date.now()+700;
       try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
@@ -23,7 +25,7 @@
       clearTimeout(timer);
       if(ptrs.size===1){
         pan={sx:e.clientX,sy:e.clientY,cx:cam().x,cy:cam().y,moved:false,long:false};
-        timer=setTimeout(()=>{if(pan&&!pan.moved&&ptrs.size===1){pan.long=true;longPress({clientX:pan.sx,clientY:pan.sy})}},LONG);
+        timer=setTimeout(()=>{if(pan&&!pan.moved&&ptrs.size===1&&!painting()){pan.long=true;longPress({clientX:pan.sx,clientY:pan.sy})}},LONG);
       }else if(ptrs.size===2){
         pan=null;const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,push:0};
       }
@@ -49,7 +51,7 @@
       if(pan){
         const dx=e.clientX-pan.sx,dy=e.clientY-pan.sy;
         if(!pan.moved&&Math.abs(dx)+Math.abs(dy)>MOVE){pan.moved=true;clearTimeout(timer)}
-        if(pan.moved&&!pan.long){const r=el.getBoundingClientRect(),k=W/r.width/cam().z;cam().x=pan.cx-dx*k;cam().y=pan.cy-dy*k;clampIt()}
+        if(pan.moved&&!pan.long&&!painting()){const r=el.getBoundingClientRect(),k=W/r.width/cam().z;cam().x=pan.cx-dx*k;cam().y=pan.cy-dy*k;clampIt()}
       }
     });
     const end=e=>{

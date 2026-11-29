@@ -1459,3 +1459,7 @@ where not exists (select 1 from public.news where version = 'v36');
 insert into public.news (version, title, body)
 select 'v37', 'Außenposten stärken den Angriff, Handel mit allen Spielern', 'Außenposten helfen jetzt auch beim Angriff: Jeder Außenposten im Startgebiet gibt deinen Soldaten 20 Prozent mehr Angriffskraft, bis zu drei zählen – so wie bei der Verteidigung. Händler und Handelsschiffe fahren jetzt auch zwischen den Gebieten und Häfen der anderen Spieler, ihre Wege sind also genauso belebt wie deine. Der Schwierigkeitsregler im Hauptmenü leuchtet in der Akzentfarbe, und die Stufe steht immer in weißer Schrift.'
 where not exists (select 1 from public.news where version = 'v37');
+-- News v38
+insert into public.news (version, title, body)
+select 'v38', 'Mehrere Räume mit Linksklick ziehen', 'Im Reiter Räume der Kolonie baust du mehrere Räume jetzt mit der linken Maustaste: Klick halten, über die Zellen ziehen und loslassen – jeder passende Platz wird gebaut. Ein normaler Linksklick baut weiter nur einen Raum, Rechtsklick bricht den Baumodus ab. Auf dem Handy malt der Finger genauso, statt die Kamera zu verschieben.'
+where not exists (select 1 from public.news where version = 'v38');
