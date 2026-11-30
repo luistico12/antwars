@@ -1471,3 +1471,7 @@ where not exists (select 1 from public.news where version = 'v39');
 insert into public.news (version, title, body)
 select 'v40', 'Bauen per Touch zuverlässig', 'Auf Tablet und Handy baust du in der Kolonie jetzt zuverlässig: Ein Tipp baut den gewählten Raum direkt beim Loslassen, auch wenn der Finger etwas wackelt oder du länger drückst. Vorher blieb der Tipp dann manchmal ohne Wirkung. Ziehen über mehrere Zellen baut weiter mehrere Räume.'
 where not exists (select 1 from public.news where version = 'v40');
+-- News v41
+insert into public.news (version, title, body)
+select 'v41', 'Anmeldung mit GitHub und Discord repariert', 'Wenn dein GitHub- oder Discord-Konto schon mit einem Spielkonto verknüpft war, kamst du nach dem Autorisieren zurück, ohne angemeldet zu sein. Jetzt wirst du in diesem Fall automatisch in dein bestehendes Konto eingeloggt, und bei anderen Fehlern erscheint eine Meldung statt Stille.'
+where not exists (select 1 from public.news where version = 'v41');

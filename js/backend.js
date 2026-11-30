@@ -155,11 +155,16 @@ function loadSupabaseSDK(){
 const Remote={
   async init(){
     await loadSupabaseSDK();
+    /* Rückkehr vom Anbieter (GitHub/Discord) mit Fehler: vor dem SDK lesen und die Adresse säubern */
+    let oerr=null;try{const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.replace(/^#/,''));
+      const code=q.get('error_code')||h.get('error_code'),desc=q.get('error_description')||h.get('error_description')||q.get('error')||h.get('error');
+      if(code||desc){oerr={code:code||'',desc:desc||''};history.replaceState(null,'',location.pathname)}}catch(e){}
     AW.sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     const{data}=await AW.sb.auth.getSession();AW.user=data.session?data.session.user:null;
     /* Kein Anmeldezwang: ohne Session legt Supabase ein anonymes Konto an, das auf diesem Gerät bleibt. */
     /* Schlägt das fehl (z. B. „Allow anonymous sign-ins“ ist im Dashboard aus), bleibt der Server aktiv: Registrieren/Anmelden geht trotzdem. */
     if(!AW.user){try{await Remote.anon()}catch(e){Remote.anonFailed=true;console.warn('Anonyme Anmeldung nicht möglich (Supabase → Authentication → Sign In / Providers → Allow anonymous sign-ins):',e.message)}}
+    if(oerr)Remote.oauthReturnError(oerr);
     if(AW.user)await Remote.loadProfile();
     /* Profil beim Zurückkehren in den Tab neu laden (z. B. frisch vergebenes AntWars +) */
     let _rf=0;document.addEventListener('visibilitychange',()=>{if(document.hidden||!AW.user||Date.now()-_rf<15000)return;_rf=Date.now();Remote.loadProfile().then(()=>AW.emit()).catch(()=>{})});
@@ -169,6 +174,13 @@ const Remote={
       Remote.userOut=false;
       setTimeout(async()=>{try{if(AW.user)await Remote.loadProfile()}catch(e){console.warn('loadProfile:',e)}AW.emit()},0)});
   },
+  /* Das Konto beim Anbieter hängt schon an einem anderen Spielkonto: dann dort anmelden statt verknüpfen */
+  oauthReturnError(e){
+    let prov=null;try{prov=sessionStorage.getItem('aw_oauth');sessionStorage.removeItem('aw_oauth')}catch(_){}
+    if(prov&&(e.code==='identity_already_exists'||/already (been )?linked|already exists/i.test(e.desc))){
+      AW.sb.auth.signInWithOAuth({provider:prov,options:{redirectTo:location.origin+location.pathname}}).catch(()=>{});return}
+    console.warn('oauth-Rückkehr:',e.code,e.desc);
+    setTimeout(()=>{try{toast('Anmeldung fehlgeschlagen'+(e.desc?': '+e.desc:''),'bad')}catch(_){}},1500)},
   async anon(){const{data,error}=await AW.sb.auth.signInAnonymously();if(error)throw new Error('anon');AW.user=data.user},
   async secure(email,pw){const{error}=await AW.sb.auth.updateUser({email,password:pw},{emailRedirectTo:location.origin+location.pathname});if(error)throw new Error(/password/i.test(error.message)?'Passwort zu schwach (mind. 8 Zeichen)':'Konto konnte nicht gesichert werden')},
   async loadProfile(){
@@ -181,7 +193,7 @@ const Remote={
     if(error&&/password/i.test(error.message))throw new Error('Passwort zu schwach (mind. 8 Zeichen)');
     /* Kein Hinweis, ob die E-Mail schon existiert → immer dieselbe Rückmeldung */
   },
-  async oauth(provider){const o={provider,options:{redirectTo:location.origin+location.pathname}};const{error}=(AW.user&&AW.user.is_anonymous&&AW.sb.auth.linkIdentity)?await AW.sb.auth.linkIdentity(o):await AW.sb.auth.signInWithOAuth(o);if(error){console.warn('oauth:',error.message);const m=error.message||'';throw new Error(/not enabled|unsupported provider/i.test(m)?'Anbieter in Supabase nicht aktiviert (Authentication → Providers)':/manual linking/i.test(m)?'Supabase: „Allow manual linking“ aktivieren (Authentication → Sign In / Providers)':'Anmeldung fehlgeschlagen: '+m)}},
+  async oauth(provider){try{sessionStorage.setItem('aw_oauth',provider)}catch(_){}const o={provider,options:{redirectTo:location.origin+location.pathname}};const{error}=(AW.user&&AW.user.is_anonymous&&AW.sb.auth.linkIdentity)?await AW.sb.auth.linkIdentity(o):await AW.sb.auth.signInWithOAuth(o);if(error){console.warn('oauth:',error.message);const m=error.message||'';throw new Error(/not enabled|unsupported provider/i.test(m)?'Anbieter in Supabase nicht aktiviert (Authentication → Providers)':/manual linking/i.test(m)?'Supabase: „Allow manual linking“ aktivieren (Authentication → Sign In / Providers)':'Anmeldung fehlgeschlagen: '+m)}},
   async signOut(){Remote.userOut=true;await AW.sb.auth.signOut();try{await Remote.anon()}catch(e){AW.user=null}},
   async reset(email){await AW.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname})},
   async setPhone(phone){const{error}=await AW.sb.auth.updateUser({phone});if(error)throw new Error('Nummer konnte nicht gespeichert werden')},
@@ -395,6 +407,7 @@ const Local={
   }
 };
 const DEFAULT_NEWS=[
+  {id:'d51',version:'v41',title:'Anmeldung mit GitHub und Discord repariert',body:'Wenn dein GitHub- oder Discord-Konto schon mit einem Spielkonto verknüpft war, kamst du nach dem Autorisieren zurück, ohne angemeldet zu sein. Jetzt wirst du in diesem Fall automatisch in dein bestehendes Konto eingeloggt, und bei anderen Fehlern erscheint eine Meldung statt Stille.',created_at:'2026-11-30T08:30:00Z'},
   {id:'d50',version:'v40',title:'Bauen per Touch zuverlässig',body:'Auf Tablet und Handy baust du in der Kolonie jetzt zuverlässig: Ein Tipp baut den gewählten Raum direkt beim Loslassen, auch wenn der Finger etwas wackelt oder du länger drückst. Vorher blieb der Tipp dann manchmal ohne Wirkung. Ziehen über mehrere Zellen baut weiter mehrere Räume.',created_at:'2026-11-30T08:00:00Z'},
   {id:'d49',version:'v39',title:'Gegner bauen Häfen – mehr Handelsschiffe',body:'Die Gegner bauen jetzt Häfen an ihren Küsten, bis zu zwei je Küstengebiet. Dadurch fahren Handelsschiffe nicht mehr nur zwischen deinen eigenen Häfen, sondern auch zwischen den Häfen der anderen Reiche – die See ist deutlich belebter. Deine eigenen Häfen, Schiffe und Handelswege funktionieren unverändert.',created_at:'2026-11-29T18:40:00Z'},
   {id:'d48',version:'v38',title:'Mehrere Räume mit Linksklick ziehen',body:'Im Reiter Räume der Kolonie baust du mehrere Räume jetzt mit der linken Maustaste: Klick halten, über die Zellen ziehen und loslassen – jeder passende Platz wird gebaut. Ein normaler Linksklick baut weiter nur einen Raum, Rechtsklick bricht den Baumodus ab. Auf dem Handy malt der Finger genauso, statt die Kamera zu verschieben.',created_at:'2026-11-29T18:00:00Z'},
