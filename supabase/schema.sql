@@ -1467,3 +1467,7 @@ where not exists (select 1 from public.news where version = 'v38');
 insert into public.news (version, title, body)
 select 'v39', 'Gegner bauen Häfen – mehr Handelsschiffe', 'Die Gegner bauen jetzt Häfen an ihren Küsten, bis zu zwei je Küstengebiet. Dadurch fahren Handelsschiffe nicht mehr nur zwischen deinen eigenen Häfen, sondern auch zwischen den Häfen der anderen Reiche – die See ist deutlich belebter. Deine eigenen Häfen, Schiffe und Handelswege funktionieren unverändert.'
 where not exists (select 1 from public.news where version = 'v39');
+-- News v40
+insert into public.news (version, title, body)
+select 'v40', 'Bauen per Touch zuverlässig', 'Auf Tablet und Handy baust du in der Kolonie jetzt zuverlässig: Ein Tipp baut den gewählten Raum direkt beim Loslassen, auch wenn der Finger etwas wackelt oder du länger drückst. Vorher blieb der Tipp dann manchmal ohne Wirkung. Ziehen über mehrere Zellen baut weiter mehrere Räume.'
+where not exists (select 1 from public.news where version = 'v40');

@@ -424,11 +424,19 @@ cv.addEventListener('pointermove',e=>{
 });
 cv.addEventListener('pointerup',e=>{
   if(e.button===0&&col&&col.paint){endPaint();refreshLive();return}
-  if(e.button===0&&col&&col.rpaint){const p=col.rpaint;col.rpaint=null;if(p.on){skipClick=true;if(p.n>0)toast(`${ROOMS[col.buildSel].n}: ${p.n} gebaut`,'good');else if(p.low)toast('Zu wenig Material','bad')}dockDirty=true;refreshLive();return}
+  if(e.button===0&&col&&col.rpaint){const p=col.rpaint;col.rpaint=null;if(p.on){skipClick=true;if(p.n>0)toast(`${ROOMS[col.buildSel].n}: ${p.n} gebaut`,'good');else if(p.low)toast('Zu wenig Material','bad')}
+    else if(e.pointerType==='touch'||e.pointerType==='pen'){
+      /* Finger/Stift: Tipp baut direkt beim Loslassen. Der synthetische click fehlt nach langem Drücken
+         und wird von touch.js nach Fingerdrift unterdrückt, darauf darf das Bauen nicht warten. */
+      skipClick=true;const[x,y]=colWorld(e);
+      const c=clamp(Math.floor(x/CELLW),0,COLS-1),r=clamp(Math.floor(y/CELLH),0,ROWS-1);
+      col.hover={c,r};placeBuild(col.buildSel,c,r);
+    }
+    dockDirty=true;refreshLive();return}
   if(e.button!==2||!drag||drag.el!==cv)return;const moved=drag.moved;drag=null;
   if(!moved&&col){col.buildSel=null;col.pin=null;refreshLive()}
 });
-cv.addEventListener('pointercancel',()=>{if(col&&col.paint)endPaint()});
+cv.addEventListener('pointercancel',()=>{if(col&&col.paint)endPaint();if(col)col.rpaint=null});
 cv.addEventListener('pointerleave',()=>{if(col)col.hover=null;hideTip()});
 cv.addEventListener('click',e=>{
   if(!col||e.button!==0)return;
