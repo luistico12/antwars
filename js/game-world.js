@@ -12,14 +12,15 @@ const outCost=n=>{const i=Math.max(0,n),base=STR_COST.out[i%3],k=1+Math.floor(i/
 let MW=GW*CS,MH=GH*CS,modeKey='classic';
 let contWin=false,M=null,F=[],T=[],marches=[],fxs=[],started=false,over=false,speed=1,gtime=0,selT=null,hovT=null,pct=50;
 /* Gebäude auf der Weltkarte etwas kleiner, damit mehr aufs Bild passt */
-const BSC=0.75;
+const BSC=0.6;
 let setupSp='ground',setupStart=null,diffKey='normal',baseCanvas=null,ownCanvas=null,strCanvas=null,ownDirty=true,strDirty=true,dockDirty=true;
 const mcam={x:0,y:0,z:1};
 const H={v:0,recent:{}};
 const PX="'Chakra Petch',system-ui,sans-serif";
 const newStr=()=>({out:0,lines:{},outs:[]});
-const heatStage=()=>Math.min(5,Math.floor(H.v/20));
-function addHeat(fid){H.recent[fid]=gtime;const k=Object.values(H.recent).filter(t=>gtime-t<150).length;H.v=Math.min(100,H.v+8+7*(k-1))}
+/* Fahndungsstufe: jede Stufe ab 1 % – vorher zeigte der Zähler erst nach drei Angriffen etwas an */
+const heatStage=()=>Math.min(5,Math.max(0,Math.ceil(H.v/20)));
+function addHeat(fid){H.recent[fid]=gtime;const k=Object.values(H.recent).filter(t=>gtime-t<150).length;H.v=Math.min(100,H.v+14+8*(k-1))}
 const isFriend=(a,b)=>a===b||(a===0&&b>0&&F[b].allied)||(b===0&&a>0&&F[a].allied);
 
 function newMap(seed){
@@ -65,7 +66,7 @@ function startGame(){
 
   }
   placeItems();
-  contWin=modeKey==='unlimited';marches=[];fxs=[];H.v=0;H.recent={};started=true;over=false;gtime=0;selT=null;SIMV=MODES[modeKey].spd;speed=SIMV;ownDirty=true;strDirty=true;
+  contWin=modeKey==='unlimited';marches=[];fxs=[];H.v=0;H.recent={};started=true;over=false;gtime=0;selT=null;computeRegions();SIMV=MODES[modeKey].spd;speed=SIMV;ownDirty=true;strDirty=true;
   newG();st.col=makeColony(st,'capital',setupSp);curT=st.id;col=st.col;
   computeStats(col);syncAnts(true);
 }
@@ -75,7 +76,24 @@ function strMul(t){const s=t.str;if(!s)return 1;return 1+0.4*Math.min(3,s.out||0
 /* Außenposten im Startgebiet stärken auch den Angriff: +20 % je Außenposten, höchstens drei zählen */
 function atkStrMul(t){const s=t&&t.str;if(!s)return 1;return 1+0.2*Math.min(3,s.out||0)}
 function defMulT(t,fromId,pt){if(t.owner<0)return 1;const f=F[t.owner];return defMul(f)*(t.isCap?1.25:1)*(SP[f.species].terr===t.terrain?1.15:1)*strMul(t,fromId)*(typeof wallMul==='function'?wallMul(t,fromId,pt):1)}
-function defPower(t,fromId,pt){return t.troops*defMulT(t,fromId,pt)}
+function defPower(t,fromId,pt){return groupTroops(t)*defMulT(t,fromId,pt)}
+/* Mit Land verbundene eigene Gebiete sind ein Reich: Truppen werden geteilt */
+function groupTroops(t){
+  if(!t)return 0;if(t.owner<0)return t.troops;
+  const ids=t.regIds&&t.regIds.length?t.regIds:[t.id];let n=0;
+  for(const i of ids){const x=T[i];if(x&&x.owner===t.owner)n+=x.troops}
+  return n;
+}
+function takeTroops(t,n){
+  if(!t||n<=0)return 0;
+  if(t.owner<0){const k=Math.min(n,t.troops);t.troops-=k;return k}
+  const ids=t.regIds&&t.regIds.length?t.regIds:[t.id];
+  const pool=ids.reduce((a,i)=>{const x=T[i];return x&&x.owner===t.owner?a+x.troops:a},0);
+  let left=Math.min(n,pool);const got=left;if(got<=0)return 0;
+  const fromT=Math.min(t.troops,left);t.troops-=fromT;left-=fromT;
+  for(const i of ids){if(left<=0)break;const x=T[i];if(!x||x===t||x.owner!==t.owner)continue;const d=Math.min(x.troops,left);x.troops-=d;left-=d}
+  return got;
+}
 
 /* ===== Diplomatie ===== */
 /* Soldat aus der Kolonie ins Gebiet (im Mehrspieler-Gast an den Host gemeldet) */
@@ -98,7 +116,7 @@ const clockT=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/
 const mmss=s=>Math.floor(s/60)+':'+String(Math.ceil(s%60)%60).padStart(2,'0');
 function launch(from,to,n,fid){
   if(to.owner!==fid&&!isFriend(fid,to.owner)&&protLeft()>0){if(fid===0)toast(`Schutzzeit: noch ${mmss(protLeft())}. Bis dahin kann niemand angreifen`,'bad');return false}
-  from.troops-=n;
+  n=takeTroops(from,n);if(!n)return false;
   const d=Math.hypot(from.lx-to.lx,from.ly-to.ly),road=fid===0&&typeof roadLink==='function'&&roadLink(from,to);
   marches.push({from,to,n,f:fid,t:0,dur:(2.5+d*0.14)/(fid===0?pwMul('speed'):1)/(road?2.2:1),phase:'walk',ft:0,fdur:2.4,seed:(Math.random()*1e6)|0});
   if(fid===0&&to.owner>0&&!isFriend(0,to.owner)){F[to.owner].hurt=gtime;addHeat(to.owner)}
@@ -114,7 +132,7 @@ function startFight(m){
   const to=m.to,f=F[m.f];
   if(isFriend(m.f,to.owner)){m.phase='join';return}
   m.phase='fight';m.ft=0;
-  m.A=m.n*atkMul(f)*atkStrMul(m.from);m.Dp=defPower(to,m.sea?null:m.from.id,m.sea?m.land:null);m.D0=to.troops;m.win=m.A>m.Dp;
+  m.A=m.n*atkMul(f)*atkStrMul(m.from);m.Dp=defPower(to,m.sea?null:m.from.id,m.sea?m.land:null);m.D0=groupTroops(to);m.win=m.A>m.Dp;
   m.attRem=m.win?(m.A-m.Dp)/m.A:0;m.defRem=m.win?0:(m.Dp-m.A)/m.Dp;
   m.dOwner=to.owner;
 }
@@ -127,21 +145,22 @@ function resolve(m){
   const fr=m.sea?null:m.from.id,lp=m.sea?m.land:null,dm=defMulT(to,fr,lp),mine=to.owner===0,mineAtk=m.f===0;
   const A=m.n*atkMul(f)*atkStrMul(m.from),Dp=defPower(to,fr,lp);
   if(A>Dp){
-    const surv=Math.max(1,Math.round((A-Dp)/(atkMul(f)*atkStrMul(m.from))*0.85)),lost=Math.floor(to.troops),wasCap=to.isCap;
+    const surv=Math.max(1,Math.round((A-Dp)/(atkMul(f)*atkStrMul(m.from))*0.85)),lost=Math.floor(groupTroops(to)),wasCap=to.isCap;
     addFloat(px,py-24,'-'+lost,'#ff8a70');
+    takeTroops(to,lost);
     setOwner(to,m.f,surv);
     fxs.push({k:'ripple',x:px,y:py,t:0,dur:1.6,c:f.rgb});
     if(mineAtk){qStat('conq');toast(`${to.name} erobert!`,'good');to.conqN=clamp(3+Math.round(lost/7)+(wasCap?3:0),3,10);askConquest(to)}
     else if(mine)toast(`${to.name} ist verloren`,'bad');
   }else{
-    const loss=A/dm;to.troops=Math.max(1,to.troops-loss);
+    const loss=A/dm;takeTroops(to,loss);if(to.troops<1)to.troops=1;
     addFloat(px,py-24,'-'+Math.round(loss),'#ff8a70');addFloat(px-14,py-12,'-'+m.n,'#ffd9a0');
     if(mineAtk)toast(`Angriff auf ${to.name} gescheitert`,'bad');else if(mine)toast(`${to.name} hält stand`,'good');
   }
 }
 function setOwner(t,nw,troops){
   const old=t.owner,wasCap=t.isCap;
-  t.owner=nw;t.troops=troops;t.isCap=false;t.str=newStr();t.outs=[];t.outp=null;ownDirty=true;strDirty=true;t.walls=[];t.port=null;t.ports=[];if(typeof roadsChanged==='function')roadsChanged();
+  t.owner=nw;if(nw===0)computeRegions();t.troops=troops;t.isCap=false;t.str=newStr();t.outs=[];t.outp=null;ownDirty=true;strDirty=true;t.walls=[];t.port=null;t.ports=[];if(typeof roadsChanged==='function')roadsChanged();
   if(old===0){t.col=null;renderColSwitch()}
   if(nw===0)t.col=null;
   if(nw===0)collectItem(t);
@@ -186,7 +205,7 @@ function chooseConquest(id){
 function updateWorld(dt){
   gtime+=dt;const D=DIFFS[diffKey];
   if(typeof updateSea==='function')updateSea(dt);
-  H.v=Math.max(0,H.v-0.25*dt);
+  H.v=Math.max(0,H.v-0.06*dt);
   for(const f of F)if(f.dipCool>0)f.dipCool=Math.max(0,f.dipCool-dt);
   for(const t of T){
     /* Deine Gebiete erzeugen langsam Ameisen – kleine Städte weniger als die Hauptstadt, Außenposten helfen mit.
@@ -225,11 +244,15 @@ function botBuild(f){
   const mine=T.filter(t=>t.owner===f.id&&t.troops>=12&&t.adj.some(i=>T[i].owner!==f.id));
   if(!mine.length)return false;const t=pick(mine);
   const foes=t.adj.filter(i=>T[i].owner!==f.id&&T[i].owner!==-1);
-  if(foes.length&&t.walls&&t.walls.length<2&&Math.random()<0.3&&M.bp){const pts=M.bp.get(t.id+'-'+pick(foes));if(pts&&pts.length){const q=pick(pts);t.walls.push({x:q[0],y:q[1]});t.troops-=5;return true}}
-  if(t.str.out<6){
+  if(foes.length&&t.walls&&t.walls.length<3&&Math.random()<0.3&&M.bp){
+    const pts=(M.bp.get(t.id+'-'+pick(foes))||[]).filter(q=>spotFree(t.walls,q[0],q[1],WALL_GAP));
+    if(pts.length){const q=pick(pts);t.walls.push({x:q[0],y:q[1]});t.troops-=5;return true}}
+  if(t.str.out<OUT_MAX){
     t.outs=t.outs||[];let q=null;
-    if(M.bp&&foes.length){const pts=M.bp.get(t.id+'-'+pick(foes))||[];if(pts.length)q=pick(pts)}
-    t.outs.push(q?{x:q[0],y:q[1]}:{x:t.lx*CS+5+(Math.random()-.5)*18,y:t.ly*CS+5});
+    if(M.bp&&foes.length){const pts=(M.bp.get(t.id+'-'+pick(foes))||[]).filter(v=>spotFree(t.outs,v[0],v[1],OUT_GAP));if(pts.length)q=pick(pts)}
+    if(!q&&spotFree(t.outs,t.lx*CS+5,t.ly*CS+5,OUT_GAP))q={x:t.lx*CS+5,y:t.ly*CS+5};
+    if(!q)return false;
+    t.outs.push(q);
     t.str.out=t.outs.length;t.outp=null;t.troops-=5;strDirty=true;return true
   }
   return false;
@@ -267,12 +290,13 @@ function renderStructures(){
 /* Verschmolzene Gebiete: Fläche des zusammenhängenden Reichs, die Hauptstadt wird damit größer, Städte bleiben klein */
 function computeRegions(){
   const seen=new Set();
-  for(const t of T){t.regArea=0}
+  for(const t of T){t.regArea=0;t.regIds=[t.id]}
   for(const t of T){
     if(seen.has(t.id)||t.owner<0)continue;
     const comp=[t],q=[t];seen.add(t.id);
     while(q.length){const a=q.pop();for(const i of a.adj){const b=T[i];if(!seen.has(i)&&mergedTerr(a,b)&&mergedTerr(t,b)){seen.add(i);comp.push(b);q.push(b)}}}
-    const area=comp.reduce((s,x)=>s+x.cells.length,0);for(const x of comp)x.regArea=area;
+    const area=comp.reduce((s,x)=>s+x.cells.length,0),ids=comp.map(x=>x.id);
+    for(const x of comp){x.regArea=area;x.regIds=ids}
   }
 }
 function nestSize(t){
@@ -348,7 +372,7 @@ function drawMap(g,now){
     if(t.owner>=0&&!svDraw(g,'city',cosmOf(t.owner).bskin||'default',rgb(F[t.owner].rgb),px,py+26,nestSize(t)*0.55*BSC,F[t.owner].species)){g.save();g.translate(px,py+28);g.scale(BSC,BSC);g.translate(-px,-(py+28));drawNest(g,F[t.owner].species,px,py+28,nestSize(t));g.restore()}
     const flg=t.isCap&&t.owner>=0&&typeof cosmOf==='function'?cosmOf(t.owner).flag:null;
     if(flg){const im=flagImg(flg);if(im.complete&&im.naturalWidth){g.fillStyle='#d9d0b8';g.fillRect(px-1,py+2,1,16);g.drawImage(im,px,py+2,13,9)}}
-    const txt=String(Math.floor(t.troops));g.font='700 13px '+PX;
+    const txt=String(Math.floor(t.owner>=0?groupTroops(t):t.troops));g.font='700 13px '+PX;
     const w=g.measureText(txt).width+12,col2=t.owner>=0?F[t.owner].rgb:[170,160,140];
     g.fillStyle='rgba(22,13,6,.86)';g.fillRect(px-w/2,py-8,w,16);
     g.strokeStyle=rgb(col2);g.lineWidth=2;g.strokeRect(px-w/2+1,py-7,w-2,14);g.setLineDash([]);

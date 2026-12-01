@@ -3,6 +3,7 @@
    Auf jedem Weg läuft ein Ameisenhändler. Betritt er ein Gebäude, lässt er einen kleinen Teil Material da. */
 /* Jeder Händler bringt eine ganze Menge entweder Erde oder Blätter mit, damit man die Zahl über dem Gebäude sieht */
 const TRADE={amt:2,spd:38,stay:1.2};
+/* Kriegsschiffe hängen am Gebiet, nicht am Hafen: mehr Häfen erlauben keine weiteren Schiffe auf demselben Fleck */
 const WAR_COST={mat:70,food:35},WAR_RANGE=90,WAR_MAX=2,WAR_PLACE=300;
 /* Handelsschiffe: fahren von Hafen zu Hafen und bringen Erde und Blätter ein */
 const SHIP_TRADE={mat:2.6,food:1.6,spd:46,stay:2.2,max:4};
@@ -184,8 +185,8 @@ function updateTradeShips(dt){
 /* ----- Kriegsschiffe ----- */
 const warsOf=t=>warships.filter(w=>w.home===t.id).length;
 function buildWar(t){
-  if(!t.port)return toast('Kriegsschiffe brauchen einen Hafen in diesem Gebiet','bad');
-  if(warsOf(t)>=WAR_MAX)return toast(`Dieser Hafen hat schon ${WAR_MAX} Kriegsschiffe`,'bad');
+  if(!portsOf(t).length)return toast('Kriegsschiffe brauchen einen Hafen in diesem Gebiet','bad');
+  if(warsOf(t)>=WAR_MAX)return toast(`In ${t.name} sind schon ${WAR_MAX} Kriegsschiffe – weitere Häfen ändern das nicht`,'bad');
   if(poorFor(WAR_COST))return toast(`Zu wenig Material (${costLbl(WAR_COST)} nötig)`,'bad');
   placing={kind:'war',tid:t.id};
   toast(`Kriegsschiff: Klicke aufs Wasser in der Nähe von ${t.name}. Es greift gegnerische Schiffe in Reichweite an. Esc bricht ab`,'good');
@@ -193,8 +194,11 @@ function buildWar(t){
 function placeWar(x,y){
   const t=T[placing.tid],i=cellOf(x,y);
   if(i<0||M.land[i])return toast('Ein Kriegsschiff braucht Wasser','bad'),false;
-  const[px,py]=cellPos(t.port.idx);
-  if(Math.hypot(x-px,y-py)>WAR_PLACE)return toast('Zu weit vom Hafen entfernt','bad'),false;
+  const ports=portsOf(t);if(!ports.length)return toast('Kein Hafen in diesem Gebiet','bad'),false;
+  /* Abstand zum nächsten Hafen des Gebiets zählt, nicht nur zum ersten */
+  let bd=1e9;for(const p of ports){const[px,py]=cellPos(p.idx);bd=Math.min(bd,Math.hypot(x-px,y-py))}
+  if(bd>WAR_PLACE)return toast('Zu weit vom Hafen entfernt','bad'),false;
+  if(!spotFree(warships.filter(w=>w.home===t.id),x,y,WAR_GAP))return toast('Hier liegt schon ein Kriegsschiff – etwas Abstand bitte','bad'),false;
   if(!payCost(WAR_COST))return false;
   warships.push({x,y,home:t.id,owner:0,cd:1,seed:Math.random()*6});qStat('built');placing=null;
   fxs.push({k:'ripple',x,y,t:0,dur:1,c:[110,180,255]});toast(`Kriegsschiff bei ${t.name} stationiert (${costLbl(WAR_COST)})`,'good');return true;
@@ -247,8 +251,11 @@ function roadDraw(g,l,p){
   roadStroke(g,foePts,fsk,fpc,Math.min(1,(len-l.ownL)/foeL),1);
 }
 function renderRoads(){
-  const rs=Math.min(3,Math.max(1.5,RD)),c=makeCanvas(Math.round(MW*rs),Math.round(MH*rs)),g=c.getContext('2d');
-  g.scale(rs,rs);
+  /* Wegfläche in fester Größe wiederverwenden (bei Unlimited fraß jede Neuerzeugung zig Megabyte) */
+  const rs=Math.min(2,Math.max(1,RD)),W=Math.round(MW*rs),H=Math.round(MH*rs);
+  if(!roadCanvas||roadCanvas.width!==W||roadCanvas.height!==H)roadCanvas=makeCanvas(W,H);
+  const c=roadCanvas,g=c.getContext('2d');
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.scale(rs,rs);
   for(const l of links)if(l.p>=1)roadDraw(g,l,1);
   return c;
 }

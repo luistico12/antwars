@@ -11,15 +11,24 @@ const ROOMS={
   egg:{n:'Eierkammer',mat:5,food:10,need:12,d:'+6 Eier, schnellere Eiablage'},
   barracks:{n:'Kaserne',mat:8,food:20,need:14,d:'+6 Soldatenplätze'},
   pit:{n:'Lehmgrube',mat:5,food:15,need:14,d:'Material. Braucht Wasser aus See oder Fluss'},
-  clay:{n:'Lehmlager',mat:4,food:0,need:10,d:'+40 Materialplatz'}
+  clay:{n:'Lehmlager',mat:4,food:0,need:10,d:'+40 Materialplatz'},
+  garden:{n:'Pilzgarten',mat:6,food:24,need:16,d:'+3 Züchterplätze und +15% Pilzertrag'},
+  nursery:{n:'Brutkammer',mat:6,food:16,need:15,d:'+4 Eier und schnellere Eiablage'},
+  guardroom:{n:'Wächterhalle',mat:8,food:22,need:16,d:'+4 Soldatenplätze, Verteidigung +10%'},
+  workshop:{n:'Werkstatt',mat:7,food:18,need:16,d:'Gräberinnen und Bautrupps arbeiten 25% schneller'},
+  vault:{n:'Tiefkammer',mat:9,food:26,need:18,d:'+120 Pilze, +60 Blätter und +50 Erde Platz'}
 };
 const UPG=[
-  {id:'dig',n:'Kräftige Kiefer',d:'Graben +30% pro Stufe',res:'mat',cost:[10,25,45]},
-  {id:'forage',n:'Pheromonspur',d:'Sammeln +25% pro Stufe',res:'food',cost:[40,90,160]},
-  {id:'egg',n:'Königinnengelee',d:'Eiablage +30% pro Stufe',res:'food',cost:[50,110,190]},
-  {id:'atk',n:'Giftdrüsen',d:'Angriff +20% pro Stufe',res:'mat',cost:[20,40,70]},
-  {id:'def',n:'Chitinpanzer',d:'Verteidigung +20% pro Stufe',res:'mat',cost:[20,40,70]}
+  {id:'dig',n:'Kräftige Kiefer',d:'Graben +25% pro Stufe',res:'mat',cost:[10,22,40,64,95]},
+  {id:'forage',n:'Pheromonspur',d:'Sammeln +20% pro Stufe',res:'food',cost:[35,70,120,190,280]},
+  {id:'egg',n:'Königinnengelee',d:'Eiablage +25% pro Stufe',res:'food',cost:[45,90,150,230,330]},
+  {id:'farm',n:'Pilzkultur',d:'Pilzzucht +20% pro Stufe',res:'food',cost:[40,80,135,205,300]},
+  {id:'atk',n:'Giftdrüsen',d:'Angriff +20% pro Stufe',res:'mat',cost:[20,40,65,95,135]},
+  {id:'def',n:'Chitinpanzer',d:'Verteidigung +20% pro Stufe',res:'mat',cost:[20,40,65,95,135]},
+  {id:'build',n:'Bautrupp',d:'Räume sind 15% schneller fertig (je Stufe)',res:'mat',cost:[25,50,85,130,185]},
+  {id:'speed',n:'Lange Beine',d:'Märsche 8% schneller (je Stufe)',res:'food',cost:[30,60,105,160,230]}
 ];
+const UPG_LV=5;
 const PW={dig:'Graben',forage:'Sammeln',egg:'Eiablage',farm:'Pilzzucht',atk:'Angriff',def:'Verteidigung',speed:'Marschtempo'};
 const WATER_N=['','Tümpel','Teich','See','Großer See','Fluss'];
 const ROLE_N={f:'Sammlerin',d:'Gräberin',m:'Pilzzüchterin',s:'Soldat',w:'Wasserträgerin'};
@@ -31,7 +40,7 @@ const ANTPAL={
 };
 let G=null,col=null,curT=-1;
 function pwMul(k){if(!G)return 1;let m=1;for(const i of G.items)if(i.type===k)m*=1+i.pct/100;return m}
-function newG(){G={food:60,fungus:40,mat:30,upg:{dig:0,forage:0,egg:0,atk:0,def:0},items:[],time:DAYLEN*0.12,foodCap:100,fungusCap:60,matCap:40,starve:0}}
+function newG(){G={food:60,fungus:40,mat:30,upg:Object.fromEntries(UPG.map(u=>[u.id,0])),items:[],time:DAYLEN*0.12,foodCap:100,fungusCap:60,matCap:40,starve:0}}
 
 /* ===== Kolonie: Aufbau ===== */
 const ROOM_SEQ=['leaf','farm','house','egg','fstore','barracks','clay','leaf','house','pit'];
@@ -56,7 +65,7 @@ function makeColony(t,mode,sp,n){
   rooms.forEach((k,j)=>{const r=MR+1+Math.floor(j/2)*2,c=ENT_C+(j%2?-1:1);open(c,r,k)});
   const farms=rooms.filter(k=>k==='farm').length;
   const w=mode==='capital'?7:mode==='conquest'?3+(n||4):2;
-  const C={tid:t.id,sp,grid,water,w,diggers:mode==='capital'?2:1,farmers:mode==='capital'?2:Math.min(farms*2,w-2),eggAges:[],spct:30,layAcc:0,ants:[],parts:[],hover:null,pin:null,buildSel:null,tun:null,seed,stats:null,soil:null,bg:null,hill:null,hillKey:''};
+  const C={tid:t.id,sp,grid,water,w,diggers:mode==='capital'?2:1,farmers:mode==='capital'?2:Math.min(farms*2,w-2),waterC:0,waterSet:false,eggAges:[],spct:30,layAcc:0,ants:[],parts:[],hover:null,pin:null,buildSel:null,tun:null,seed,stats:null,soil:null,bg:null,hill:null,hillKey:''};
   ensureSideExits(C);
   C.items=[];{const types=Object.keys(PW),want=mode==='capital'?6:mode==='conquest'?5:3;let tries=0;
     while(C.items.length<want&&tries++<400){const c=Math.floor(rnd()*COLS),r=MR+3+Math.floor(rnd()*(ROWS-MR-3));
@@ -67,9 +76,9 @@ function makeColony(t,mode,sp,n){
   computeStats(C);return C;
 }
 function computeStats(C){
-  const S={leaf:0,farm:0,fstore:0,house:0,egg:0,barracks:0,pit:0,clay:0};
+  const S={leaf:0,farm:0,fstore:0,house:0,egg:0,barracks:0,pit:0,clay:0,garden:0,nursery:0,guardroom:0,workshop:0,vault:0};
   for(const c of C.grid)if(c.s===2&&S[c.kind]!==undefined)S[c.kind]++;
-  S.foodCap=100+60*S.leaf;S.fungusCap=60+60*S.fstore;S.matCap=40+40*S.clay;S.workerCap=12+8*S.house;S.soldierCap=5+6*S.barracks;S.eggCap=10+6*S.egg;
+  S.foodCap=100+60*S.leaf+60*S.vault;S.fungusCap=60+60*S.fstore+120*S.vault;S.matCap=40+40*S.clay+50*S.vault;S.workerCap=12+8*S.house;S.soldierCap=5+6*S.barracks+4*S.guardroom;S.eggCap=10+6*S.egg+4*S.nursery;S.farmCap=S.farm*5+S.garden*3;S.defBonus=1+0.1*S.guardroom;
   C.stats=S;return S;
 }
 const colonies=()=>T.filter(t=>t.owner===0&&t.col).map(t=>t.col);
@@ -93,16 +102,17 @@ function territoryIncome(){
     if(!t.isCap){food+=q.food;mat+=q.mat}}
   return{food,mat,fungus};
 }
-function waterEff(C,S){const p=S.pit,z=C.water.size;return Math.min(p,z)+Math.max(0,p-z)*0.25}
+/* Lehmgruben brauchen Wasserträgerinnen: je Grube zwei, sonst läuft sie nur teilweise */
+function waterEff(C,S){const p=S.pit,z=C.water.size;if(!p)return 0;const crew=clamp((C.waterC||0)/(2*p),0,1);return (Math.min(p,z)+Math.max(0,p-z)*0.25)*crew}
 function econC(C){
   const S=C.stats||computeStats(C),sp=SP[C.sp],sold=Math.floor(T[C.tid].troops);
-  const foragers=Math.max(0,C.w-C.diggers-C.farmers);
-  const forage=foragers*0.25*sp.forage*(1+0.25*G.upg.forage)*pwMul('forage');
-  const farmP=C.farmers*0.3*sp.farm*pwMul('farm'),farmUse=C.farmers*0.25;
-  const upkeep=(C.w+sold)*0.012,pitEff=waterEff(C,S),mat=C.diggers*0.12*pwMul('dig')+pitEff*0.35;
-  const lay=0.14*(1+0.25*S.egg)*(1+0.3*G.upg.egg)*sp.egg*pwMul('egg');
+  const foragers=Math.max(0,C.w-C.diggers-C.farmers-(C.waterC||0));
+  const forage=foragers*0.25*sp.forage*(1+0.2*G.upg.forage)*pwMul('forage');
+  const farmP=C.farmers*0.3*sp.farm*(1+0.15*S.garden)*(1+0.2*G.upg.farm)*pwMul('farm'),farmUse=C.farmers*0.25;
+  const upkeep=(C.w+sold)*0.012,pitEff=waterEff(C,S),mat=C.diggers*0.12*(1+0.25*S.workshop)*(1+0.25*G.upg.dig)*pwMul('dig')+pitEff*0.35;
+  const lay=0.14*(1+0.25*S.egg)*(1+0.2*S.nursery)*(1+0.25*G.upg.egg)*sp.egg*pwMul('egg');
   const eggs=C.eggAges.length;
-  return{foragers,forage,farmP,farmUse,upkeep,mat,pitEff,lay,sold,S,eggs,eggFood:eggs<S.eggCap?lay*2:0,hatch:eggs/(EGG_T*SIMV)};
+  return{foragers,waterC:C.waterC||0,waterNeed:S.pit*2,farmCap:S.farmCap,forage,farmP,farmUse,upkeep,mat,pitEff,lay,sold,S,eggs,eggFood:eggs<S.eggCap?lay*2:0,hatch:eggs/(EGG_T*SIMV)};
 }
 function updateColonies(dt){
   G.time+=dt;
@@ -113,7 +123,11 @@ function updateColonies(dt){
   const farmOn=G.food>0.3&&G.fungus<G.fungusCap?1:0;
   for(const C of cols){
     const S=C.stats,t=T[C.tid];
-    C.farmers=clamp(C.farmers,0,Math.min(S.farm*5,C.w));C.diggers=clamp(C.diggers,0,C.w-C.farmers);
+    C.farmers=clamp(C.farmers,0,Math.min(S.farm*5+S.garden*3,C.w));
+    /* Wasserträgerinnen: automatisch zwei je Lehmgrube, bis der Spieler selbst stellt */
+    if(!C.waterSet&&S.pit>0){const want=Math.min(S.pit*2,Math.max(0,C.w-C.farmers));if(C.waterC!==want)C.waterC=want}
+    C.waterC=clamp(C.waterC||0,0,Math.min(S.pit*2,Math.max(0,C.w-C.farmers)));
+    C.diggers=clamp(C.diggers,0,Math.max(0,C.w-C.farmers-C.waterC));
     if(C.items&&C.items.length)for(let i=C.items.length-1;i>=0;i--){const it=C.items[i],k=C.grid[it.r*COLS+it.c];
       if(k.s===2){C.items.splice(i,1);G.items.push({type:it.type,pct:it.pct,from:t.name});toast(`Fund ausgegraben: ${PW[it.type]} +${it.pct}%`,'good');burst(C,it.c*CELLW+CELLW/2,it.r*CELLH+CELLH/2)}}
     const e=econC(C);dF+=e.forage-e.farmUse*farmOn;dP+=e.farmP*farmOn-e.upkeep;dM+=e.mat;
@@ -135,7 +149,7 @@ function updateColonies(dt){
     for(let i=0;i<C.grid.length;i++){const c=C.grid[i];if(!c.build)continue;const cc=i%COLS,rr=(i/COLS)|0;
       if(openAtC(C,cc+1,rr)||openAtC(C,cc-1,rr)||openAtC(C,cc,rr+1)||openAtC(C,cc,rr-1))builds.push(i)}
     if(builds.length){
-      const power=(0.6+C.diggers*0.4)*(1+0.3*G.upg.dig)*pwMul('dig')*SP[C.sp].dig,per=power/builds.length;
+      const power=(0.6+C.diggers*0.4)*(1+0.25*G.upg.dig)*(1+0.15*G.upg.build)*(1+0.25*S.workshop)*pwMul('dig')*SP[C.sp].dig,per=power/builds.length;
       for(const i of builds){const c=C.grid[i];c.build.prog+=per*dt;
         if(c.build.prog>=c.build.need){c.kind=c.build.kind;c.s=2;c.build=null;
           if(C===col){if(c.kind!=='tunnel')toast(ROOMS[c.kind].n+' fertig','good');dockDirty=true;burst(C,(i%COLS)*CELLW+CELLW/2,((i/COLS)|0)*CELLH+CELLH/2)}}}
@@ -219,7 +233,7 @@ function bfsPath(c0,r0,c1,r1){
 function openCells(kind){const o=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const k=col.grid[r*COLS+c];if(k.s===2&&(!kind||k.kind===kind))o.push([c,r])}return o}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function syncAnts(force){
-  const e=econC(col),want={f:Math.min(22,e.foragers),d:Math.min(10,col.diggers),m:Math.min(8,col.farmers),s:Math.min(12,e.sold),w:col.stats.pit>0?Math.min(6,col.stats.pit*2):0},have={f:0,d:0,m:0,s:0,w:0};
+  const e=econC(col),want={f:Math.min(24,e.foragers),d:Math.min(12,col.diggers),m:Math.min(12,col.farmers),s:Math.min(12,e.sold),w:col.stats.pit>0?Math.min(16,col.waterC||0):0},have={f:0,d:0,m:0,s:0,w:0};
   if(force)col.ants=[];
   for(const a of col.ants)have[a.role]++;
   for(const role of['f','d','m','s','w']){
@@ -466,7 +480,11 @@ function drawTree(g,C){
   for(const[ox,oy,r]of blobs)ell(g,x+ox-10,oy-14,r*0.6,r*0.34,'#47a050');
   g.fillStyle='#7ed06a';for(let i=0;i<60;i++){g.fillRect(x-110+hash2(i,1,6)*220|0,top-40+hash2(i,2,6)*150|0,4,2)}
 }
+/* Kammer: Grundform (drawRoomBase) und feine Pixel-Details darüber (drawRoomDetail) */
 function drawRoom(g,kind,x0,y0,fill,tm,sp){
+  drawRoomBase(g,kind,x0,y0,fill,tm,sp);drawRoomDetail(g,kind,x0,y0,fill,tm,sp);
+}
+function drawRoomBase(g,kind,x0,y0,fill,tm,sp){
   const cx=x0+24,cy=y0+16;
   switch(kind){
     case'leaf':{const n=2+Math.round((fill==null?0.6:fill)*16);
@@ -643,4 +661,75 @@ function colonyInfoAt(C,wx,wy){
   const fi=C.items&&C.items.find(i=>i.c===c&&i.r===r);
   if(fi)return`<b>Vergrabener Fund</b><br>${PW[fi.type]} +${fi.pct}%<br>Grabe einen Tunnel hierher, um ihn zu bergen.`;
   return roomInfo(C,c,r);
+}
+
+/* Feine Details je Kammer: Licht von oben, Erdsaum unten und die Dinge, die dort liegen */
+function drawRoomDetail(g,kind,x0,y0,fill,tm,sp){
+  const cx=x0+24,cy=y0+17,R=(a,b,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(a),Math.round(b),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))};
+  R(x0+4,y0+4,40,1,'rgba(255,222,170,.12)');R(x0+5,y0+27,38,2,'rgba(0,0,0,.26)');
+  switch(kind){
+    case'farm':{
+      [[-14,9,4.5],[-5,11,5.5],[4,9,6],[13,11,4.5]].forEach(([mx,my,rr],i)=>{
+        const bob=Math.sin(tm*1.4+i*1.3)*0.7,px=cx+mx,py=cy+my;
+        R(px-1,py-5+bob,2,5,'#efe3c4');R(px-1,py-5+bob,1,5,'#fff8e2');
+        ell(g,px,py-5+bob,rr,rr*0.62,'#d98a48');ell(g,px-0.5,py-6+bob,rr*0.72,rr*0.4,'#f0ab63');
+        R(px-2,py-7+bob,1,1,'#fff3d6');R(px+2,py-6+bob,1,1,'#fff3d6');
+      });
+      break}
+    case'garden':{
+      ell(g,cx,cy+9,17,5,'#43301c');ell(g,cx,cy+8,16,4,'#54401f');
+      for(let i=0;i<4;i++){const px=cx-14+i*9,py=cy+7-((i%2)*2);R(px,py-4,1,4,'#7bbd55');R(px-1,py-5,3,2,'#9be86a')}
+      [[-11,12],[2,13]].forEach(([mx,my])=>{R(cx+mx-1,cy+my-4,2,4,'#efe3c4');ell(g,cx+mx,cy+my-4,4,2.4,'#e0914f')});
+      break}
+    case'leaf':{const n=2+Math.round((fill==null?0.6:fill)*16);
+      for(let i=0;i<n;i++){const row=(i/6)|0,cc=i%6,px=cx-16+cc*5+(row%2)*2,py=cy+8-row*3;
+        R(px,py,6,3,['#3f8a30','#4f9d3a','#5fb540'][i%3]);R(px+1,py,4,1,'#a6ee80');R(px+2,py+1,1,2,'#2f6a24')}
+      break}
+    case'fstore':{const n=2+Math.round((fill==null?0.6:fill)*10);
+      for(let i=0;i<n;i++){const row=(i/4)|0,cc=i%4,px=cx-14+cc*7+(row%2)*3,py=cy+8-row*5;
+        R(px+1,py,2,3,'#efe3c4');ell(g,px+2,py,4.2,2.4,'#f4ead0');ell(g,px+2,py-1,2.4,1.2,'#fffaf0')}
+      break}
+    case'pit':{
+      R(cx+6,cy+2+((tm*10)%8),3,1,'rgba(200,240,255,.85)');
+      R(cx+11,cy+1+((tm*7)%9),2,1,'rgba(150,220,255,.7)');
+      ell(g,cx-6,cy+9,13,4,'#a85c2c');ell(g,cx-7,cy+7,8,3,'#c8703a');R(cx-10,cy+6,3,1,'#e0925a');
+      break}
+    case'clay':{
+      for(let i=0;i<5;i++){const px=cx-12+i*6,py=cy+9-(i%2)*3;ell(g,px,py,4,2.6,'#8a4a22');ell(g,px-0.5,py-0.6,3.2,1.8,'#b8602c');R(px-2,py-1,2,1,'#e0925a')}
+      break}
+    case'egg':{
+      R(cx-19,cy+10,38,1,'rgba(255,235,190,.16)');
+      for(let i=0;i<4;i++){const px=cx-14+i*9;ell(g,px,cy+10,4,1.6,'rgba(255,235,190,.12)')}
+      break}
+    case'house':{
+      R(cx-18,cy-3,36,1,'rgba(255,222,170,.14)');R(cx-18,cy+8,36,1,'rgba(0,0,0,.28)');
+      break}
+    case'barracks':{
+      R(cx-20,cy-13,5,2,'#e8c98a');R(cx+15,cy-13,5,2,'#e8c98a');R(cx-2,cy+10,4,2,'#6a1d10');
+      break}
+    case'guardroom':{
+      for(const sx of[-13,0,13]){R(cx+sx-4,cy-6,9,10,'#4a7ab8');R(cx+sx-3,cy-5,7,8,'#7aa6e0');R(cx+sx-1,cy-3,3,4,'#dfe6ee');R(cx+sx-4,cy+4,9,1,'#2f5c94')}
+      R(cx-18,cy+8,36,1,'#caa06a');
+      break}
+    case'workshop':{
+      R(cx-10,cy+3,12,3,'#3b4048');R(cx-12,cy+6,16,3,'#22262c');R(cx-6,cy+9,3,3,'#3b4048');
+      R(cx+4,cy-5,1,8,'#a8764a');R(cx+5,cy-5,4,2,'#cfd8e0');
+      const f=((tm*8)|0)%4;for(let i=0;i<3;i++){const a=hash2(f+i,3,7)*6.283,r=3+hash2(f,i,9)*5;R(cx-4+Math.cos(a)*r,cy+2+Math.sin(a)*r*0.6,1,1,'#ffd27a')}
+      break}
+    case'vault':{
+      for(let i=0;i<6;i++){const px=cx-16+((i*7)%33),py=cy-6+((i*5)%14);ell(g,px,py,4,2.4,'#5f6a74');ell(g,px-0.5,py-0.6,3,1.6,'#8e9aa6')}
+      for(let i=0;i<4;i++){const px=cx-12+((i*11)%27),py=cy-2+((i*7)%11);R(px,py,1,1,'rgba(180,235,255,.9)')}
+      break}
+    case'queen':{
+      R(cx-16,cy+10,32,1,'rgba(240,185,74,.25)');
+      break}
+    case'tunnel':{
+      R(cx-2,cy-2,4,4,'rgba(0,0,0,.3)');
+      break}
+  }
+}
+/* Nur die geöffnete Kolonie behält ihre vorgerenderten Bilder – sonst frisst jede
+   besuchte Kolonie Dutzende Megabyte Grafikspeicher (Ursache der 4-GB-Auslastung). */
+function colonyTrim(keepTid){
+  for(const t of T){const C=t.col;if(!C||t.id===keepTid)continue;C.soil=null;C.bg=null;C.hill=null;C.hillKey='';C.skyC=null;C.skyK=-1}
 }

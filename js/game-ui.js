@@ -56,16 +56,16 @@ function setView(v){
 /* ----- Pixel-Icons ----- */
 const IC={
   egg:{p:{w:'#f6f1e2',h:'#ffffff',s:'#c9bc96'},m:['','....wwww','...wwwwww','..wwhwwwww','..whwwwwww','..wwwwwwws','..wwwwwwss','..wwwwwsss','...wwwsss','....ssss']},
-  leaf:{p:{g:'#6fc24c',G:'#3d8a2c',b:'#a8764a'},m:['','........ggg','......gggGg','.....gggGgg','....ggGggg','...gggGggg','..ggGgggg','.ggGggg','.gGggg','bGgg','b']},
-  mush:{p:{r:'#e0914f',w:'#fff3d6',d:'#a8602c',s:'#efe6cf'},m:['','....rrrr','..rrrwrrrr','.rrwwrrrwrr','.rrrrrrrrrr','..dddddddd','.....ss','.....ss','.....ss','....ssss']},
-  clay:{p:{o:'#c8703a',O:'#e0925a',d:'#8a4a22'},m:['','','....oooo','...oOoooo','...oooooo','....dddd','.oooo.oooo','oOoooooOooo','oooooooooood','.dddd.dddd']},
+  leaf:{p:{g:'#6fc24c',G:'#3d8a2c',b:'#a8764a',v:'#a6ee80'},m:['','.....ggg','....ggGGg','...gggGGgg','..gggGGGgg','..ggGGvGgg','..ggGGGggg','..gggGGgg','...ggGGg','....gGg','.....b','....bbb']},
+  mush:{p:{r:'#e0914f',w:'#fff3d6',d:'#a8602c',s:'#efe6cf'},m:['','...rrrrr','..rrwwrrr','.rrwrrrwrr','.rrrrrrrrr','.rdrrrrrdr','..ddddddd','....sss','....sss','....sss','...sssss','..sssssss']},
+  clay:{p:{o:'#c8703a',O:'#e0925a',d:'#8a4a22'},m:['','...oooo','..oOOooo','..ooooooo','...ddddd','.ooo...ooo','oOoo...oOo','oooo...oooo','dddd...dddd']},
   flag:{p:{b:'#4aa3ff',p:'#caa06a',h:'#a8d4ff'},m:['','.bbbbbb','.bhbbbbbb','.bbbbbbbbb','.bbbbbbb','.bbbbb','.p','.p','.p','.p','.p','pppp']},
   star:{p:{y:'#f0b94a',h:'#ffe08a'},m:['.....yy','.....yy','....yyyy','yyyyyyyyyyyy','.yyyhyyyyy','..yyyyyyyy','...yyyyyy','..yyyyyyyy','..yyy..yyy','.yy......yy']},
   sword:{p:{w:'#dfe6ee',b:'#a8764a',g:'#f0b94a'},m:['.........ww','........www','.......www','......www','.w...www','..w.www','...www','..ggg','.bb.g','bb']},
   shield:{p:{w:'#cfd8e0',B:'#4a7ab8',L:'#7aa6e0'},m:['..wwwwwwww','.wBBBBBBBBw','.wBBBLBBBBw','.wBBBLBBBBw','.wBBLLLBBBw','.wBBBLBBBBw','..wBBBBBBw','..wBBBBBBw','...wBBBBw','....wBBw','.....ww']},
   arrow:{p:{y:'#f0b94a'},m:['','..y..y','...y..y','....y..y','.....y..y','....y..y','...y..y','..y..y']},
   pick:{p:{g:'#cfd8e0',b:'#a8764a'},m:['..gggggg','.g.....gg','g...b....g','.....b','....b','...b','..b','.b']},
-  drop:{p:{b:'#4aa8e8',h:'#cdeaff'},m:['.....b','....bb','...bbb','..bbbbb','.bbhbbbb','.bhbbbbb','.bbbbbbb','..bbbbb','...bbb']}
+  drop:{p:{b:'#4aa8e8',h:'#cdeaff'},m:['','.....b','....bbb','...bbbbb','..bbhbbb','..bhbbbb','..bbbbbb','..bbbbbb','...bbbb','....bbb','.....b']}
 };
 const ICO_ANT={body:'#e0a15a',hi:'#f6c98a',head:'#d08a40',eye:'#fff',leg:'#b8864a',mand:'#fff'};
 const ICO_SOL={body:'#d0452e',hi:'#ff7a5c',head:'#a8301c',eye:'#ffe9b0',leg:'#8a3020',mand:'#ffd08a'};
@@ -80,7 +80,7 @@ function iconURL(name){if(!iconCache[name]){const c=document.createElement('canv
 $$('canvas.ic').forEach(c=>drawIcon(c,c.dataset.ic));
 const ih=n=>`<img class="ih" alt="" src="${iconURL(n)}">`;
 const CI={mat:'clay',food:'leaf',fungus:'mush'};
-const PWIC={dig:'pick',forage:'leaf',egg:'egg',farm:'mush',atk:'sword',def:'shield',speed:'arrow'};
+const PWIC={dig:'pick',forage:'leaf',egg:'egg',farm:'mush',atk:'sword',def:'shield',speed:'arrow',build:'clay'};
 function renderPw(){
   const el=$('#pwr');if(!G){setHTML(el,'');return}
   const L=[...G.items].sort((a,b)=>b.pct-a.pct),top=L.slice(0,5);
@@ -103,7 +103,7 @@ function terrTip(t){
   const q=TERR[t.terrain],own=t.owner===0,o=t.owner<0?'Wilde Ameisen':F[t.owner].name;
   let h=`<b>${t.name}</b> <span class="dim">(${q.name})</span><br>${o}${t.owner>=0?' · '+SP[F[t.owner].species].name:''}${t.isCap?' · Hauptstadt':''}`;
   if(started){
-    h+=`<br>Soldaten: ${Math.floor(t.troops)}`;
+    h+=`<br>Soldaten: ${Math.floor(t.owner>=0?groupTroops(t):t.troops)}${t.owner>=0&&groupTroops(t)>Math.floor(t.troops)+0.5?` <span class="dim">(Reich, verbundene Gebiete teilen)</span>`:''}`;
     if(t.owner>0&&F[t.owner].allied)h+=' · Verbündet';
     if(own&&t.col)h+=`<br>Arbeiterinnen: ${t.col.w} · Eier: ${t.col.eggAges.length}<br>Hügelhöhe: ${moundH(t.col)}/${MR} · Wasser: ${WATER_N[t.col.water.size]}`;
     if(own&&!t.isCap&&!t.col)h+='<br>Wartet auf deine Entscheidung';
@@ -134,7 +134,7 @@ function clampCam(){
 }
 function openColony(id,silent){
   const t=T[id];if(!t||!t.col)return;
-  curT=id;col=t.col;col.buildSel=null;col.hover=null;col.tun=null;col.pin=null;syncAnts(true);dockDirty=true;resetCam();renderColSwitch();
+  curT=id;col=t.col;col.buildSel=null;col.hover=null;col.tun=null;col.pin=null;colonyTrim(id);syncAnts(true);dockDirty=true;resetCam();renderColSwitch();
   if(!silent)setView('colony');
 }
 
@@ -173,18 +173,19 @@ function renderAnts(body){
   const step=(r,l)=>`<div class="stepper"><button class="btn sm" data-r="${r}" data-v="-1" type="button" aria-label="Weniger ${l}">-</button><b id="a${r}">0</b><button class="btn sm" data-r="${r}" data-v="1" type="button" aria-label="Mehr ${l}">+</button></div>`;
   body.appendChild(antCard('f','Sammlerinnen','Holen Blätter. Alle Arbeiterinnen ohne anderen Job sammeln.','<div class="stepper"><b id="af">0</b><span class="mini">sammeln</span></div>'));
   body.appendChild(antCard('d','Gräberinnen','Graben Räume und Tunnel und liefern Erde.',step('d','Gräberinnen')));
-  body.appendChild(antCard('m','Pilzzüchterinnen','Machen aus Blättern Pilze. 5 Plätze je Pilzfarm.',step('m','Züchterinnen')+'<p class="mini" id="aMc"></p>'));
-  body.appendChild(antCard('s','Soldaten','Die Truppe dieses Gebiets. Kaserne erhöht die Plätze.','<div class="stepper"><b id="as">0</b><span class="mini" id="asc"></span></div><button class="btn sm" id="train" type="button">Ausbilden (6 Pilze)</button>'));
-  body.appendChild(antCard('w','Wasserträgerinnen','Holen Wasser für die Lehmgruben. Kommen automatisch.','<div class="stepper"><b id="aw">0</b><span class="mini" id="awc"></span></div>'));
+  body.appendChild(antCard('m','Pilzzüchterinnen','Machen aus Blättern Pilze. 5 Plätze je Pilzfarm, +3 je Pilzgarten.',step('m','Züchterinnen')+'<p class="mini" id="aMc"></p>'));
+  body.appendChild(antCard('w','Wasserträgerinnen','Tragen Wasser zu den Lehmgruben: zwei je Grube. Ohne sie läuft eine Grube nur teilweise.',step('w','Wasserträgerinnen')+'<p class="mini" id="awc"></p>'));
+  body.appendChild(antCard('s','Soldaten','Die Truppe dieses Gebiets. Kaserne und Wächterhalle erhöhen die Plätze.','<div class="stepper"><b id="as">0</b><span class="mini" id="asc"></span></div><button class="btn sm" id="train" type="button">Ausbilden (6 Pilze)</button>'));
   const w=document.createElement('div');w.className='card wide';
   w.innerHTML=`<div class="body"><h3>Soldatenanteil</h3><p>So viele der schlüpfenden Ameisen werden Soldaten.</p><input type="range" id="spct" min="0" max="100" step="10" value="${col.spct}" aria-label="Soldatenanteil"><div class="mini" id="spctL"></div></div>`;
   body.appendChild(w);
   const b=document.createElement('div');b.className='card wide';b.innerHTML='<div class="body"><h3>Bilanz dieser Kolonie pro Minute</h3><dl class="kv" id="aBal"></dl></div>';body.appendChild(b);
   $$('[data-r]',body).forEach(bt=>bt.onclick=()=>{
-    const v=+bt.dataset.v;
-    if(bt.dataset.r==='d')col.diggers=clamp(col.diggers+v,0,col.w-col.farmers);
-    else col.farmers=clamp(col.farmers+v,0,Math.min(col.stats.farm*5,col.w-col.diggers));
-    refreshLive();
+    const v=+bt.dataset.v,r=bt.dataset.r;
+    if(r==='d')col.diggers=clamp(col.diggers+v,0,Math.max(0,col.w-col.farmers-(col.waterC||0)));
+    else if(r==='m')col.farmers=clamp(col.farmers+v,0,Math.min(col.stats.farmCap||col.stats.farm*5,Math.max(0,col.w-col.diggers-(col.waterC||0))));
+    else{col.waterSet=true;col.waterC=clamp((col.waterC||0)+v,0,Math.min(col.stats.pit*2,Math.max(0,col.w-col.farmers)));col.diggers=clamp(col.diggers,0,Math.max(0,col.w-col.farmers-col.waterC))}
+    refreshLive();dockDirty=true;
   });
   $('#spct').oninput=e=>{col.spct=+e.target.value;refreshLive()};
   $('#train').onclick=()=>{
@@ -208,11 +209,11 @@ function renderRooms(body){
 }
 function renderUpg(body){
   for(const u of UPG){
-    const lv=G.upg[u.id],max=lv>=3,d=document.createElement('div');d.className='card wide';
-    d.innerHTML=`<div class="body"><h3>${ih(PWIC[u.id])}${u.n}</h3><p>${u.d}</p><div class="pips">${[0,1,2].map(i=>`<i class="${i<lv?'f':''}"></i>`).join('')}</div>
+    const lv=G.upg[u.id],max=lv>=UPG_LV,d=document.createElement('div');d.className='card wide';
+    d.innerHTML=`<div class="body"><h3>${ih(PWIC[u.id])}${u.n}</h3><p>${u.d}</p><div class="pips">${Array.from({length:UPG_LV},(_,i)=>`<i class="${i<lv?'f':''}"></i>`).join('')}</div>
       <button class="btn sm" type="button" data-u="${u.id}">${max?'Maximal':`Stufe ${lv+1}: ${u.cost[lv]} ${u.res==='mat'?'Erde':'Blätter'}`}</button></div>`;
     d.querySelector('button').onclick=()=>{
-      if(G.upg[u.id]>=3)return;const c=u.cost[G.upg[u.id]];
+      if(G.upg[u.id]>=UPG_LV)return;const c=u.cost[G.upg[u.id]];
       if(G[u.res]<c)return toast(u.res==='mat'?'Zu wenig Erde':'Zu wenig Blätter','bad');
       G[u.res]-=c;G.upg[u.id]++;toast(u.n+' verbessert (gilt für alle Kolonien)','good');dockDirty=true;
     };
@@ -284,7 +285,7 @@ function refreshLive(){
   $('#cP').textContent=Math.floor(G.fungus);$('#cPm').textContent='/'+G.fungusCap;
   $('#cM').textContent=Math.floor(G.mat);$('#cMm').textContent='/'+G.matCap;
   $('#cT').textContent=owned;$('#cTm').textContent='/'+T.length;
-  $('#cH').textContent=heatStage();
+  $('#cH').textContent=heatStage();{const ch=$('#cH').closest('.chip');if(ch)ch.title=`Fahndungsstufe ${heatStage()} von 5 (${Math.round(H.v)}%)`}
   $('#chipFood').classList.toggle('warn',G.food<10);
   {const pl=protLeft();if(pl>0)prevProt=1;else if(prevProt){prevProt=0;toast('Die Schutzzeit ist vorbei. Ab jetzt sind Angriffe möglich','bad')}$('#dayLabel').textContent=pl>0?`Schutz ${mmss(pl)}`:''}
   if(typeof hudClock==='function')hudClock();
@@ -295,8 +296,8 @@ function refreshLive(){
   const e=econC(col),t=T[col.tid];
   if(dockTab==='ants'&&$('#af')){
     $('#af').textContent=e.foragers;$('#ad').textContent=col.diggers;$('#am').textContent=col.farmers;
-    $('#aMc').textContent=`Platz: ${col.stats.farm*5}`;$('#as').textContent=Math.floor(t.troops);$('#asc').textContent='/'+col.stats.soldierCap;
-    $('#aw').textContent=col.stats.pit?Math.min(6,col.stats.pit*2):0;$('#awc').textContent=`${WATER_N[col.water.size]} (${col.water.size}/5)`;
+    $('#aMc').textContent=`Platz: ${e.farmCap}`;$('#as').textContent=Math.floor(t.troops);$('#asc').textContent='/'+col.stats.soldierCap;
+    $('#aw').textContent=e.waterC||0;$('#awc').textContent=`${WATER_N[col.water.size]} · Gruben ${col.stats.pit}, brauchen ${e.waterNeed} Trägerinnen`;
     $('#spctL').textContent=`${col.spct}% Soldaten`;
     $('#aBal').innerHTML=`${rateRow('Blätter',e.forage-e.farmUse)}${rateRow('Pilze',e.farmP-e.upkeep-e.eggFood)}${rateRow('Material',e.mat)}<dt>Eier pro Min.</dt><dd>${fmt(e.lay*60)}</dd><dt>Hügelhöhe</dt><dd>${moundH(col)}/${MR}</dd>`;
   }
@@ -306,7 +307,7 @@ function refreshLive(){
     const m=$('[data-c=m]',b),f=$('[data-c=f]',b);m.classList.toggle('no',!okM);if(f)f.classList.toggle('no',!okF);
   });
   if(dockTab==='upg')$$('#dockBody [data-u]').forEach(b=>{
-    const u=UPG.find(x=>x.id===b.dataset.u),lv=G.upg[u.id];b.disabled=lv>=3||G[u.res]<u.cost[lv];
+    const u=UPG.find(x=>x.id===b.dataset.u),lv=G.upg[u.id];b.disabled=lv>=UPG_LV||G[u.res]<u.cost[lv];
   });
   let hint;
   if(col.buildSel==='tunnel')hint='<b>Tunnelansicht</b> (Taste T): <span style="color:#7fe69a">grün</span> = gegraben, <span style="color:#ff8a70">rot</span> = unbebaubar. <b>Linksklick</b> markiert eine Zelle, <b>Klick halten und ziehen</b> malt mehrere. Rechtsklick oder T beendet.';
@@ -325,7 +326,7 @@ function buildHTML(){
   if(t.owner!==0)return`<p class="mini"><b>${t.name}</b> gehört nicht dir. Gebaut wird nur in eigenen Gebieten.</p>`;
   const lv=t.str.out,c=outCost(lv);
   let h=`<h2>${t.name}</h2>`;
-  h+=`<div class="brow"><b>${ih('flag')}Außenposten (${lv})</b><small>+40% Verteidigung und +20% Angriff je Außenposten, frei platzierbar, ohne Limit – der Preis steigt mit jedem weiteren.</small><span class="cost">${costTxt(c)}</span><button class="btn sm" type="button" data-b="out">${lv?'Noch einen':'Bauen'}</button></div>`;
+  h+=`<div class="brow"><b>${ih('flag')}Außenposten (${lv}/${OUT_MAX})</b><small>+40% Verteidigung und +20% Angriff je Außenposten, frei platzierbar mit Abstand zueinander – der Preis steigt mit jedem weiteren.</small><span class="cost">${costTxt(c)}</span><button class="btn sm" type="button" data-b="out">${lv?'Noch einen':'Bauen'}</button></div>`;
   return h;
 }
 function setSideTab(v){sideTab='info';updateSide()}
@@ -352,7 +353,7 @@ function updateSide(){
   else{
     const t=T[selT],q=TERR[t.terrain],own=t.owner===0,cmd=own;
     const stt=(t.str.out?`Außenposten ${t.str.out}`:'')+(t.walls&&t.walls.length?` · Wälle ${t.walls.length}`:'')+(portsOf(t).length?` · Häfen ${portsOf(t).length}`:'');
-    info.innerHTML=`<dt>Name</dt><dd>${t.name}</dd><dt>Gelände</dt><dd>${q.name}</dd><dt>Besitzer</dt><dd>${t.owner<0?'Wilde Ameisen':esc(F[t.owner].name)}</dd><dt>Soldaten</dt><dd>${Math.floor(t.troops)}</dd>`
+    info.innerHTML=`<dt>Name</dt><dd>${t.name}</dd><dt>Gelände</dt><dd>${q.name}</dd><dt>Besitzer</dt><dd>${t.owner<0?'Wilde Ameisen':esc(F[t.owner].name)}</dd><dt>Soldaten</dt><dd>${Math.floor(t.owner>=0?groupTroops(t):t.troops)}${t.owner>=0?` <span class="dim">im Reich</span>`:''}</dd>`
       +(t.isCap?'<dt>Status</dt><dd>Hauptstadt</dd>':'')+(own&&!t.isCap?`<dt>Ertrag</dt><dd>${q.food?'+'+fmt(q.food*60)+' Blätter/Min ':''}${q.mat?'+'+fmt(q.mat*60)+' Erde/Min':''}</dd>`:'')+(stt?`<dt>Bauten</dt><dd>${stt}</dd>`:'')+(t.item?`<dt>Powerup</dt><dd>${PW[t.item.type]} +${t.item.pct}%</dd>`:'');
     setHTML($('#openBox'),own&&t.col?`<button class="btn primary" type="button" data-open="${t.id}">Kolonie öffnen</button>`:'');
     const can=cmd&&Math.floor(t.troops)>=2;send.hidden=!can;

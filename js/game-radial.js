@@ -74,9 +74,10 @@ function ownRing(t,mode,cx,cy,wx,wy){
   }else if(mode==='build'){
     const lv=t.str.out,cOut=outCost(lv),nPorts=portsOf(t).length,freePort=portsOf(t).find(p=>p.rafts<p.max);
     const wPort=!t.coast||!t.coast.length?'Keine Küste: Häfen brauchen Wasser':poorFor(PORT_COST)?`Zu wenig Material (${costLbl(PORT_COST)} nötig)`:'';
+    const wOut=lv>=OUT_MAX?`Hier stehen schon ${OUT_MAX} Außenposten – mehr passen nicht in ein Gebiet`:'';
     segs=[{k:'back',l:'Zurück',why:'Zurück zum Hauptmenü'},
-      {k:'out',l:'Außenposten',n:`${lv}`,dis:poorFor(cOut),why:`Außenposten ${lv+1}: +40% Verteidigung und +20% Angriff. Du wählst die Stelle danach auf der Karte (${costLbl(cOut)})`},
-      {k:'port',l:'Hafen',n:`${nPorts}`,dis:!!wPort,why:wPort||`Hafen bauen (${costLbl(PORT_COST)}) und die Küstenstelle wählen. Schiffe und Seewege`}];
+      {k:'out',l:'Außenposten',n:`${lv}/${OUT_MAX}`,dis:poorFor(cOut)||!!wOut,why:wOut||`Außenposten ${lv+1}: +40% Verteidigung und +20% Angriff. Du wählst die Stelle danach auf der Karte (${costLbl(cOut)})`},
+      {k:'port',l:'Hafen',n:`${nPorts}/${PORT_MAX}`,dis:!!wPort||nPorts>=PORT_MAX,why:(nPorts>=PORT_MAX?`In ${t.name} stehen schon ${PORT_MAX} Häfen`:wPort)||`Hafen bauen (${costLbl(PORT_COST)}) und die Küstenstelle wählen. Schiffe und Seewege`}];
     if(nPorts)segs.push({k:'raft',l:'Schiff',n:`${portsOf(t).reduce((a,p)=>a+p.rafts,0)}/${nPorts*PORT_RAFTS}`,dis:!freePort||poorFor(RAFT_COST),why:!freePort?'Alle Schiffe deiner Häfen sind gebaut':`Schiff bauen (${costLbl(RAFT_COST)}). Damit greifst du über Wasser an`});
     if(nPorts){const wm=warsOf(t)>=WAR_MAX?`Dieser Hafen hat schon ${WAR_MAX} Kriegsschiffe`:poorFor(WAR_COST)?`Zu wenig Material (${costLbl(WAR_COST)} nötig)`:'';segs.push({k:'war',l:'Kriegsschiff',n:`${warsOf(t)}/${WAR_MAX}`,dis:!!wm,why:wm||`Kriegsschiff bauen (${costLbl(WAR_COST)}) und frei aufs Wasser stellen. Es greift gegnerische Schiffe in Reichweite an`})}
     if(t.coast&&t.coast.length){const[ra,rm]=raftTotals(),src=seaSourceFor(t),sw=rm===0?'Du brauchst einen Hafen mit Schiff':ra===0?'Alle Schiffe sind unterwegs oder noch nicht gebaut':!src?'Zu wenige Soldaten in deinen Häfen':'';segs.push({k:'ship',l:'Verschiffen',n:`${ra}/${rm}`,dis:!!sw,why:sw||`Soldaten aus ${src.name} per Schiff hierher bringen, danach den Landepunkt an der Küste wählen`})}

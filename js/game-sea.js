@@ -1,5 +1,8 @@
 /* ===== Weltkarte: Verteidigungswälle, Häfen, Wege, Schiffe und Seeangriff ===== */
 const WALL_R=70,OUT_R=34,WALL_COST={mat:50,food:25},PORT_COST={mat:60,food:30},RAFT_COST={mat:25,food:10},PORT_RAFTS=3;
+/* Gebäude brauchen Abstand: sonst stapeln sich Außenposten, Wälle und Häfen auf einem Fleck */
+const OUT_MAX=5,OUT_GAP=58,WALL_GAP=52,PORT_MAX=2,PORT_GAP=110,WAR_GAP=46;
+const spotFree=(list,x,y,min)=>!list||!list.some(o=>Math.hypot(o.x-x,o.y-y)<min);
 /* Wälle, Außenposten und Häfen haben kein Limit je Gebiet mehr. */
 /* placing: aktueller Platzier-Modus {kind:'wall'|'war'|'land'} */
 let placing=null;
@@ -49,6 +52,7 @@ function placeWall(x,y){
   const i=cellOf(x,y);if(i<0||M.tid[i]<0)return false;
   const t=T[placing.tid];
   if(M.tid[i]!==t.id){toast(`Der Wall muss in ${t.name} stehen`,'bad');return false}
+  if(!spotFree(t.walls,x,y,WALL_GAP)){toast('Hier steht schon ein Wall – halte etwas Abstand','bad');return false}
   if(!payCost(WALL_COST))return false;
   t.walls.push({x,y});qStat('built');placing=null;fxs.push({k:'ripple',x,y,t:0,dur:1,c:[200,205,215]});
   toast(`Verteidigungswall in ${t.name} gebaut (${costLbl(WALL_COST)})`,'good');return true;
@@ -62,9 +66,12 @@ function startOutpost(t){
 function placeOutpost(t,x,y){
   const i=cellOf(x,y);if(i<0||M.tid[i]<0)return false;
   if(M.tid[i]!==t.id){toast(`Der Außenposten muss in ${t.name} stehen`,'bad');return false}
+  if(t.str.out>=OUT_MAX){toast(`Mehr als ${OUT_MAX} Außenposten passen nicht in ein Gebiet`,'bad');return false}
+  t.outs=t.outs||[];
+  if(!spotFree(t.outs,x,y,OUT_GAP)){toast('Zu nah an einem anderen Außenposten – Gebäude brauchen Abstand','bad');return false}
   const c=outCost(t.str.out);
   if(!payCost(c))return false;
-  t.outs=t.outs||[];t.outs.push({x,y});t.str.out=t.outs.length;t.outp=null;
+  t.outs.push({x,y});t.str.out=t.outs.length;t.outp=null;
   qStat('built');strDirty=true;roadsChanged();
   fxs.push({k:'ripple',x,y,t:0,dur:1,c:[240,200,110]});
   toast(`Außenposten in ${t.name} gebaut (${t.str.out}, ${costLbl(c)})`,'good');return true;
@@ -84,10 +91,15 @@ const portWithRaft=t=>portsOf(t).find(p=>p.rafts>0)||null;
 function buildPort(t,wx,wy){
   if(t.owner!==0)return;
   if(!t.coast||!t.coast.length)return toast(`${t.name} hat keine Küste. Häfen brauchen Wasser`,'bad');
+  if(portsOf(t).length>=PORT_MAX)return toast(`In ${t.name} stehen schon ${PORT_MAX} Häfen – mehr bringen hier nichts`,'bad');
   if(!payCost(PORT_COST))return;
   const tx=wx!=null?wx:t.lx*CS,ty=wy!=null?wy:t.ly*CS;
   let best=t.coast[0],bd=1e9;
   for(const i of t.coast){const[cx,cy]=cellPos(i),d=Math.hypot(cx-tx,cy-ty);if(d<bd){bd=d;best=i}}
+  /* zwei Häfen im selben Gebiet sollen nicht am selben Strandzipfel liegen */
+  for(const p of portsOf(t)){const[cx,cy]=cellPos(p.idx),dx=cx-tx,dy=cy-ty;if(Math.hypot(dx,dy)<PORT_GAP){
+    const ax=cellPos(best);if(Math.hypot(ax[0]-cx,ax[1]-cy)<PORT_GAP)return toast('Baue den zweiten Hafen weiter die Küste entlang','bad');
+    break}}
   portsOf(t).push({idx:best,rafts:0,max:PORT_RAFTS});t.port=t.ports[0];qStat('built');const[px,py]=cellPos(best);
   roadsChanged();fxs.push({k:'ripple',x:px,y:py,t:0,dur:1.2,c:[110,180,255]});
   toast(`Hafen in ${t.name} gebaut (${t.ports.length}). Jetzt kannst du Schiffe bauen`,'good');

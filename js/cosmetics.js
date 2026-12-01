@@ -145,4 +145,6 @@ function leaderFid(now){if(now-_lead.t<500)return _lead.f;_lead.t=now;const a={}
 const cosmPack=()=>({crown:COSM.crown,pattern:COSM.pattern,ship:COSM.ship,wship:COSM.wship,tship:COSM.tship,flag:COSM.flag,bskin:COSM.bskin});
 function cosmClean(c){const o={};const A={crown:CROWN_IDS,pattern:Object.keys(PATTERN_FN),ship:SHIP_IDS,wship:WSHIP_IDS,tship:TSHIP_IDS,flag:Object.keys(FL),bskin:Object.keys(BSKINS)};
   if(c&&typeof c==='object'){for(const k in A)if(typeof c[k]==='string'&&A[k].includes(c[k]))o[k]=c[k]}return o}
-function cosmOf(fid){if(fid===0)return COSM;if(typeof ST!=='undefined'&&ST.hideCosm)return{};return(F[fid]&&F[fid].cosm)||{}}
+/* Gegner tragen immer die Standard-Optik (goldene Krone, Standard-Gebäude, keine Muster) – nie Ultimativ-Stücke */
+const BOT_COSM={crown:null,pattern:null,ship:null,wship:null,tship:null,flag:null,bskin:null};
+function cosmOf(fid){if(fid===0)return COSM;if(typeof ST!=='undefined'&&ST.hideCosm)return{};const f=typeof F!=='undefined'&&F[fid];if(!f||!f.human)return BOT_COSM;return f.cosm||{}}

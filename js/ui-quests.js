@@ -47,7 +47,7 @@ const careerPct=(ts,g)=>ts.length?Math.min(100,Math.round(100*(ts.filter(y=>qPro
 const rewardPill=(q,g)=>g.claimed
   ?`<span class="qx-done">${ico('check')} ${t('GESCHAFFT')}</span>`
   :g.done
-  ?`<button class="qx-rw go" data-claim="${q[0]}" type="button">${ico('ruby')} ${t('Abholen')} +${q[4]}</button>`
+  ?`<button class="qx-claim" data-claim="${q[0]}" type="button"><i></i><span>${t('Abholen')}</span><b>+${q[4]} ${ico('ruby')}</b></button>`
   :`<span class="qx-rw">+${q[4]} ${ico('ruby')}</span>`;
 /* Meldung „Belohnung erhalten“: Karte oben rechts in der Ecke */
 let qAchN=0;
@@ -83,6 +83,23 @@ function bindQClaims(p){
     }
     catch(e){delete b.dataset.busy;b.disabled=false;p.querySelectorAll('.pop').forEach(x=>x.classList.remove('pop'));toastErr(e)}
   });
+}
+/* Tages-Serie: jeden Tag abholen. Tag 7 schenkt 3 Tage AntWars + (höchste Belohnung). */
+function streakState(){
+  const p=AW.profile||{},today=dayKey(),y=new Date(Date.now()-864e5).toISOString().slice(0,10);
+  const n=p.streak_n||0,day=p.streak_day||null,alive=day===today||day===y;
+  return{n:alive?n:0,claimed:day===today,next:day===today?n:(day===y?n+1:1),day};
+}
+function streakCard(){
+  const s=streakState(),step=((Math.max(1,s.next)-1)%7)+1,done=s.claimed;
+  const days=[1,2,3,4,5,6,7].map(d=>{const r=streakReward(d),on=d<step||(done&&d<=step),cur=d===step;
+    return `<div class="st-day ${cur?'cur':''} ${on?'on':''}"><span>Tag ${d}</span><b>${r.plus?`+3 ${t('Tage')} +`:`+${r.rubys} ${ico('ruby')}`}</b></div>`}).join('');
+  return `<div class="st-card ${done?'done':''}">
+    <div class="st-h"><span class="st-fire">${ico('flame')}</span><div><b>${t('Tages-Serie')}</b><span>${done?`${t('Tag')} ${s.n} ${t('gesichert – komm morgen wieder')}`:`${t('Tag')} ${step} ${t('wartet auf dich')}`}</span></div></div>
+    <div class="st-days">${days}</div>
+    ${done?`<span class="st-claimed">${ico('check')} ${t('Für heute abgeholt')}</span>`
+      :`<button class="qx-claim st-claim" data-streak="1" type="button"><i></i><span>${t('Abholen')}</span><b>${step===7?`+3 ${t('Tage')} +`:`+${streakReward(step).rubys} ${ico('ruby')}`}</b></button>`}
+  </div>`;
 }
 function qxRow(q){
   const g=qProg(q),c=qColor(q[7]),pct=pctOf(g),ready=g.done&&!g.claimed,bonus=q[2]==='bonus';
@@ -128,7 +145,7 @@ function careerCard(key){
     <div class="cc-pg"><label>${t('FORTSCHRITT')}</label><em>${num(g.v)} / ${num(g.goal)}</em></div>
     <div class="cc-bar"><i style="width:${bp}%"></i></div>
     ${full?`<div class="cc-rw"><span class="cc-rl">${t('ALLE STUFEN')}</span><b class="cc-rd">${ico('check')}</b></div>`
-      :ready?`<div class="cc-rw go"><span class="cc-rl">${t('STUFE GESCHAFFT')}</span><button class="qx-rw go" data-claim="${q[0]}" type="button">${ico('ruby')} ${t('Abholen')} +${q[4]}</button></div>`
+      :ready?`<button class="qx-claim cc-claim" data-claim="${q[0]}" type="button"><i></i><span>${t('Abholen')}</span><b>+${q[4]} ${ico('ruby')}</b></button>`
       :`<div class="cc-rw cc-lock" aria-disabled="true"><span class="cc-rl">${t('BELOHNUNG')}</span><b class="qx-rw">+${q[4]} ${ico('ruby')}</b></div>`}
   </div>`;
 }
@@ -138,7 +155,7 @@ S.achievements=()=>{
   const tab=UI.achTab,p=AW.profile||{};
   const tabs=[['daily','Täglich','calendar'],['weekly','Wöchentlich','calendar'],['career','Karriere','trophy'],['event','Events','star']];
   let body='';
-  if(tab==='daily'||tab==='weekly')body=qxHead(tab)+`<div class="qx-list">${QUESTS.filter(q=>q[1]===tab&&q[2]!=='bonus').map(qxRow).join('')}</div><div class="qx-sep"><i></i></div>${QUESTS.filter(q=>q[1]===tab&&q[2]==='bonus').map(qxRow).join('')}`;
+  if(tab==='daily'||tab==='weekly')body=qxHead(tab)+(tab==='daily'?streakCard():'')+`<div class="qx-list">${QUESTS.filter(q=>q[1]===tab&&q[2]!=='bonus').map(qxRow).join('')}</div><div class="qx-sep"><i></i></div>${QUESTS.filter(q=>q[1]===tab&&q[2]==='bonus').map(qxRow).join('')}`;
   else if(tab==='career'){
     const keys=[...new Set(QUESTS.filter(q=>q[1]==='career').map(q=>q[9].key))],cnt=c=>keys.filter(k=>c==='Alle'||careerTiers(k)[0][8]===c).length;
     const show=keys.filter(k=>UI.achCat==='Alle'||careerTiers(k)[0][8]===UI.achCat);
@@ -150,6 +167,18 @@ S.achievements=()=>{
 S.achievements.bind=p=>{
   p.querySelectorAll('.qx-tabs [data-k]').forEach(b=>b.onclick=()=>{UI.achTab=b.dataset.k;render()});
   p.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{UI.achCat=b.dataset.cat;render()});
+  const sb=p.querySelector('[data-streak]');
+  if(sb)sb.onclick=async()=>{
+    if(sb.disabled||sb.dataset.busy)return;sb.dataset.busy='1';sb.disabled=true;
+    const rc=sb.getBoundingClientRect();
+    try{
+      const r=await AW.claimStreak()||{};
+      if(!reduceMotion())await new Promise(x=>setTimeout(x,220));
+      flyBits(rc,ico('ruby'),Math.max(2,Math.min(8,Math.round((r.rubys||20)/25))),22);
+      toast(`Tag ${r.n||1}: +${r.rubys||0} Rubys${r.plus_days?` · ${r.plus_days} ${t('Tage')} AntWars +`:''}`,'good');
+      if(SCR.cur&&SCR.cur.name==='achievements')render();
+    }catch(e){delete sb.dataset.busy;sb.disabled=false;toastErr(e)}
+  };
   bindQClaims(p);
   const iv=setInterval(()=>{if(!document.body.contains(p)){clearInterval(iv);return}p.querySelectorAll('[data-reset]').forEach(e=>e.textContent=resetLeft(e.dataset.reset))},30000);
 };

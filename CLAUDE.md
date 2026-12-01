@@ -26,6 +26,12 @@ Statisches HTML5-Canvas-Spiel (Vanilla JS, kein Build-Schritt), Ameisenkolonie b
 ## Standing Rule: News-Release
 Nach jedem Update immer einen neuen News-Release schreiben und ingame veröffentlichen: neuer Eintrag oben in `DEFAULT_NEWS` (js/backend.js, nächste Version) plus idempotenter `insert … where not exists` am Ende von `supabase/schema.sql`. Dem Nutzer den Text im Abschluss nennen.
 
+## Standing Rule: Veröffentlichen nach jedem Update
+Nach jedem abgeschlossenen Update immer ohne Nachfragen:
+1. **Committen und pushen**: alle geänderten Dateien (`index.html`, `js/*`, `css/*`, `PROGRESS.md`, `supabase/*`) mit deutscher Nachricht und Versionsnummer wie die Vorgänger-Commits, dann `git push origin main`. GitHub Pages baut per Workflow selbst.
+2. **Datenbank aktualisieren**: jede angelegte Migration aus `supabase/migrations/` in das Projekt `hkrnduhssueuijveffof` (Supabase-Account `supabase_uca-uta`) einspielen – erst `SUPABASE_GET_PROJECT_READONLY_MODE_STATUS`, dann `SUPABASE_APPLY_A_MIGRATION` mit neuem Namen und `idempotency_key`, danach mit `SUPABASE_RUN_READ_ONLY_QUERY` prüfen (Spalten, Funktionen, News-Version). Immer mit `where not exists` bzw. `if not exists` arbeiten, damit ein zweiter Lauf nichts kaputt macht.
+3. Im Migrationskopf das Einspieldatum eintragen („Am … eingespielt“), nicht mehr „noch nicht eingespielt“.
+
 ## Konventionen
 - Design: dunkles Glas, Akzent `#ff5757`, weiße Linien-Icons (`ico('name')`) nur in Menüs/Header; die farbigen Pixel-Icons im Spiel (HUD, Dock, Kreismenü) bleiben farbig, keine externen Fonts/Bilder (DSGVO). Overlays lassen Header und Werbespalte frei (`--hh`, `--adw`, `--adh`).
 - Texte im Code sind Deutsch und laufen durch `t('…')`; Englisch steht in `i18n.js`/`i18n-en.js`.

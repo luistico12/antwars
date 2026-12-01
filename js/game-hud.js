@@ -7,7 +7,7 @@ const ric=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
    Man muss kein Gebiet vorher auswählen – einfach die Bauart wählen und dorthin klicken. */
 const HSLOTS=[
   {k:'wall',n:'Verteidigungswall',c:()=>WALL_COST},
-  {k:'out',n:'Außenposten (ohne Limit)',c:t=>outCost(t?t.str.out:0)},
+  {k:'out',n:'Außenposten (max. 5)',c:t=>outCost(t?t.str.out:0)},
   {k:'port',n:'Hafen',c:()=>PORT_COST},
   {k:'raft',n:'Transportschiff (im Hafen)',c:()=>RAFT_COST},
   {k:'war',n:'Kriegsschiff (im Hafen)',c:()=>WAR_COST}

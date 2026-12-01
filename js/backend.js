@@ -23,6 +23,11 @@ const SHIPS=[['leaf','Blattkahn',60],['paper','Papierboot',75],['duck','Entenboo
 const TIERS={common:'Gewöhnlich',rare:'Selten',epic:'Episch',legendary:'Legendär',mythic:'Mythisch',ultimate:'Ultimativ'};
 const TIER_ORDER=['common','rare','epic','legendary','mythic'];
 const PLUS_COST=900,PLUS_DAYS=30;
+/* AntWars + gibt 20 % Rabatt auf alle normalen Kosmetikstücke */
+const PLUS_OFF=0.2;
+/* Tages-Serie: der siebte Tag schenkt 3 Tage AntWars + – die höchste Belohnung */
+const STREAK_LADDER=[{rubys:20},{rubys:30},{rubys:45},{rubys:60},{rubys:80},{rubys:110},{rubys:150,plus:3}];
+const streakReward=n=>{const i=(Math.max(1,n|0)-1)%7,s=STREAK_LADDER[i];return{rubys:s.rubys,plus:s.plus||0,day:i+1}};
 const cosRows=(rows,kind)=>rows.map(([id,n,p])=>({id:kind+':'+id,kind,key:id,name:n,price:p||0,plus:!p}));
 const SHOP=[
   ...cosRows(CROWNS,'crown'),
@@ -47,6 +52,8 @@ const SHOP=[
 const PLUS_IDS=SHOP.filter(i=>i.plus).map(i=>i.id);
 /* Besitz: eine Schiffs-Kosmetik deckt Boot, Kriegs- und Handelsschiff ab */
 const ownsItem=(p,id)=>(p&&p.owned?p.owned:[]).includes(id);
+/* Preis, den du jetzt bezahlst: Plus-Mitglieder sparen 20 % auf normale Kosmetik */
+const itemPrice=i=>{if(!i)return 0;if(i.plus||i.shipOf)return i.price;return AW.plusActive?Math.max(1,Math.round(i.price*(1-PLUS_OFF))):i.price};
 const plusItems=kind=>SHOP.filter(i=>i.plus&&(!kind||i.kind===kind));
 var SHOP_BY_ID=Object.fromEntries(SHOP.map(i=>[i.id,i]));
 /* Quests: [id, Art, Statistik, Ziel, Belohnung (Rubys), Titel] */
@@ -207,6 +214,7 @@ const Remote={
     if(Object.keys(p).length){const{error}=await AW.sb.from('profiles').update(p).eq('id',AW.user.id);if(error)throw new Error('Speichern nicht möglich')}
     await Remote.loadProfile()},
   async buy(id){if(SHOP_BY_ID[id]&&SHOP_BY_ID[id].plus)throw new Error('Nur mit AntWars + erhältlich');if(SHOP_BY_ID[id]&&SHOP_BY_ID[id].shipOf)throw new Error('Wird mit dem passenden Schiff freigeschaltet');const{error}=await AW.sb.rpc('buy_item',{item:id});if(error)throw new Error(error.message);await Remote.loadProfile()},
+  async claimStreak(){const{data,error}=await AW.sb.rpc('claim_streak');if(error)throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message);await Remote.loadProfile();return data||{}},
   async buyPlus(){const{error}=await AW.sb.rpc('buy_plus');if(error)throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message);await Remote.loadProfile()},
   async redeem(code){const{data,error}=await AW.sb.rpc('redeem_code',{c:String(code||'').trim()});if(error){console.warn('redeem_code:',error.message);throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message)}if(typeof data==='string'&&data.startsWith('err:'))throw new Error(data.slice(4));await Remote.loadProfile();return data},
   async adminCodes(){const{data,error}=await AW.sb.rpc('admin_codes');if(error)throw new Error(/function|schema/i.test(error.message)?'Server noch nicht aktualisiert':'Keine Berechtigung');return data||[]},
@@ -278,8 +286,9 @@ const clName=()=>((AW.profile&&AW.profile.username)||'Gast')+'#'+((AW.profile&&A
 const Local={
   async init(){
     let p=lsGet(LP+'profile',null);
-    if(!p){p={id:'local',username:lsGet('ak_name','Gast'),tag:randTag(),clan_tag:'',rubys:0,wins:0,games:0,avatar:null,hat:null,flag:null,crown:null,pattern:null,ship:null,bskin:null,tskin:null,rskin:null,plus_until:null,owned:[],quests:{},stats:{},is_admin:false,created_at:new Date().toISOString()};lsSet(LP+'profile',p)}
+    if(!p){p={id:'local',username:lsGet('ak_name','Gast'),tag:randTag(),clan_tag:'',rubys:0,wins:0,games:0,avatar:null,hat:null,flag:null,crown:null,pattern:null,ship:null,bskin:null,tskin:null,rskin:null,plus_until:null,streak_n:0,streak_day:null,owned:[],quests:{},stats:{},is_admin:false,created_at:new Date().toISOString()};lsSet(LP+'profile',p)}
     if(!p.tag){p.tag=randTag();lsSet(LP+'profile',p)}
+    if(p.streak_n==null)p.streak_n=0;if(p.streak_day===undefined)p.streak_day=null;
     AW.user={id:'local',email:null,phone:null,local:true};AW.profile=p;
   },
   save(){lsSet(LP+'profile',AW.profile);AW.emit()},
@@ -295,7 +304,14 @@ const Local={
     if('ship' in p){if(p.ship&&!ownsItem(a,'ship:'+p.ship))throw new Error('Nicht freigeschaltet');a.ship=a.wship=a.tship=p.ship}
     for(const k of['crown','pattern','bskin','tskin','rskin'])if(k in p){if(p[k]&&!ownsItem(a,k+':'+p[k]))throw new Error('Nicht freigeschaltet');a[k]=p[k]}
     lsSet('ak_name',a.username);Local.save()},
-  async buy(id){const it=SHOP_BY_ID[id],a=AW.profile;if(!it)throw new Error('Unbekannt');if(it.plus)throw new Error('Nur mit AntWars + erhältlich');if(it.shipOf)throw new Error('Wird mit dem passenden Schiff freigeschaltet');if(a.owned.includes(id))throw new Error('Schon gekauft');if(a.rubys<it.price)throw new Error('Nicht genug Rubys');a.rubys-=it.price;a.owned.push(id);Local.save()},
+  async buy(id){const it=SHOP_BY_ID[id],a=AW.profile;if(!it)throw new Error('Unbekannt');if(it.plus)throw new Error('Nur mit AntWars + erhältlich');if(it.shipOf)throw new Error('Wird mit dem passenden Schiff freigeschaltet');if(a.owned.includes(id))throw new Error('Schon gekauft');const pr=itemPrice(it);if(a.rubys<pr)throw new Error('Nicht genug Rubys');a.rubys-=pr;a.owned.push(id);Local.save()},
+  /* Tages-Serie abholen: einmal pro Tag, siebter Tag = 3 Tage AntWars + */
+  async claimStreak(){const a=AW.profile,today=dayKey(),y=new Date(Date.now()-864e5).toISOString().slice(0,10);
+    if(a.streak_day===today)throw new Error('Für heute schon abgeholt');
+    a.streak_n=(a.streak_day===y?(a.streak_n||0)+1:1);a.streak_day=today;
+    const r=streakReward(a.streak_n);a.rubys=(a.rubys||0)+r.rubys;
+    if(r.plus){const base=Math.max(Date.now(),new Date(a.plus_until||0).getTime());a.plus_until=new Date(base+r.plus*864e5).toISOString();for(const id of PLUS_IDS)if(!a.owned.includes(id))a.owned.push(id)}
+    Local.save();return{n:a.streak_n,rubys:r.rubys,plus_days:r.plus}},
   async player(id,n,tg){const p=AW.profile||{};if(!p.username)return null;
     if(id&&p.id===id)return p;
     if(n&&String(p.username).toLowerCase()===String(n).trim().toLowerCase()&&(!tg||p.tag===tg))return p;
@@ -408,6 +424,8 @@ const Local={
   }
 };
 const DEFAULT_NEWS=[
+  {id:'d54',version:'v44',title:'Kolonie neu, Tages-Serie, Plus-Rabatt und ein leichteres Spiel',body:'Die Kolonie ist neu gestaltet: sechs zusätzliche Räume (Pilzgarten, Brutkammer, Wächterhalle, Werkstatt, Tiefkammer) mit eigener Pixelgrafik, acht Upgrades mit je fünf Stufen – auch für Pilzzucht, Bauzeit und Marschtempo. Die Ressourcensymbole für Blätter, Pilze, Erde und Wasser sind neu gezeichnet, die Ameisenkarten zeigen mehr Details. Wasserträgerinnen sind jetzt eine eigene Gruppe wie die Pilzzüchterinnen: zwei je Lehmgrube, mit Plus und Minus einstellbar, und sie stehen vor den Soldaten. Die Fahndungsstufe zeigt jede Stufe sofort an und sinkt deutlich langsamer. Auf der Weltkarte halten Gebäude Abstand zueinander (Außenposten höchstens fünf je Gebiet, Häfen höchstens zwei), Kriegsschiffe hängen am Gebiet statt am Hafen, Gebäude sind kleiner, und mit dem Land verbundene eigene Gebiete teilen sich ihre Truppen wie ein einziges Reich. AntWars + gibt 20 % Rabatt auf alle normalen Kosmetikstücke. Neu ist die Tages-Serie: jeden Tag abholen, der siebte Tag schenkt 3 Tage AntWars +. Dazu läuft das Spiel viel leichter – besuchte Kolonien geben ihre Grafik wieder frei, die Wegefläche wird wiederverwendet statt neu erzeugt.',created_at:'2026-12-01T16:00:00Z'},
+  {id:'d53',version:'v43',title:'Erfolge: großer Abholen-Knopf über das ganze Feld',body:'Belohnungen holst du auf der Erfolge-Seite wieder mit einer großen orangen Taste ab, die das ganze Feld füllt – in den Tages- und Wochenquests genauso wie in den Karriere-Karten. Der Knopf glänzt wie in der Vorlage, poppt beim Drücken auf, und die Rubys fliegen danach zu deiner Anzeige.',created_at:'2026-12-01T12:00:00Z'},
   {id:'d52',version:'v42',title:'Rubys fliegen zur Anzeige, Löschen nur mit Halten',body:'Belohnungen aus Quests sind jetzt sichtbar: Beim Abholen poppt der Knopf mit einem goldenen Ring, und die Rubys gleiten von dort zu deiner Rubys-Anzeige – im Shop genauso beim Kauf. Löschen passiert nicht mehr aus Versehen: „Clan verlassen“, „Entfernen“ bei Mitgliedern und „Profilbild entfernen“ musst du kurz gedrückt halten, bis sich der Knopf rot füllt; beim Profilbild kannst du es danach noch rückgängig machen. Deutschland und Costa Rica bleiben ultimativ, sind aber wieder mit Rubys kaufbar und gehören nicht mehr zu AntWars +.',created_at:'2026-12-01T10:00:00Z'},
   {id:'d51',version:'v41',title:'Anmeldung mit GitHub und Discord repariert',body:'Wenn dein GitHub- oder Discord-Konto schon mit einem Spielkonto verknüpft war, kamst du nach dem Autorisieren zurück, ohne angemeldet zu sein. Jetzt wirst du in diesem Fall automatisch in dein bestehendes Konto eingeloggt, und bei anderen Fehlern erscheint eine Meldung statt Stille.',created_at:'2026-11-30T08:30:00Z'},
   {id:'d50',version:'v40',title:'Bauen per Touch zuverlässig',body:'Auf Tablet und Handy baust du in der Kolonie jetzt zuverlässig: Ein Tipp baut den gewählten Raum direkt beim Loslassen, auch wenn der Finger etwas wackelt oder du länger drückst. Vorher blieb der Tipp dann manchmal ohne Wirkung. Ziehen über mehrere Zellen baut weiter mehrere Räume.',created_at:'2026-11-30T08:00:00Z'},
@@ -466,7 +484,7 @@ Object.assign(AW,{
   signIn:(...a)=>API.signIn(...a),signUp:(...a)=>API.signUp(...a),secure:(...a)=>API.secure(...a),oauth:(...a)=>API.oauth(...a),signOut:async()=>{await API.signOut();AW.emit()},
   reset:(...a)=>API.reset(...a),setPhone:(...a)=>API.setPhone(...a),verifyPhone:(...a)=>API.verifyPhone(...a),
   update:async p=>{await API.update(p);AW.emit()},buy:async id=>{await API.buy(id);AW.emit()},claim:async id=>{await API.claim(id);AW.emit()},report:p=>API.report(p).then(()=>AW.emit()),
-  buyPlus:async()=>{await API.buyPlus();AW.emit()},switchAccount:async()=>{await API.switchAccount();AW.emit()},
+  buyPlus:async()=>{await API.buyPlus();AW.emit()},claimStreak:async()=>{const r=await API.claimStreak();AW.emit();return r},switchAccount:async()=>{await API.switchAccount();AW.emit()},
   players:()=>API.players(),player:(id,n,tg)=>API.player(id,n,tg),potd:()=>API.potd(),clans:()=>API.clans(),news:()=>API.news(),newsSave:n=>API.newsSave(n),newsDel:id=>API.newsDel(id),
   adminProfiles:q=>API.adminProfiles(q),adminUpdate:(i,p)=>API.adminUpdate(i,p),
   redeem:c=>API.redeem(c),adminCodes:()=>API.adminCodes(),adminCodeMake:o=>API.adminCodeMake(o),adminCodeOff:c=>API.adminCodeOff(c),adminGrantPlus:(i,d)=>API.adminGrantPlus(i,d),
