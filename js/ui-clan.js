@@ -297,19 +297,26 @@ S.clan.bind=async p=>{
   const sv=p.querySelector('#cleSave');if(sv)sv.onclick=async()=>{
     try{await AW.clanUpdate({name:p.querySelector('#cleName').value.trim(),descr:p.querySelector('#cleDesc').value.trim(),color:UI.clanColor||st.clan.tag_color,open:p.querySelector('#cleOpen').checked,minWins:+p.querySelector('#cleMin').value||0,logo:UI.clanLogo!==undefined?UI.clanLogo:(st.clan.logo||null)});
       UI.clanEdit=false;UI.clanLogo=undefined;clReset();await clLoad(true);render();toast('✓','good')}catch(e){toastErr(e)}};
-  const lv=p.querySelector('#clLeave');if(lv)lv.onclick=async()=>{
-    if(!confirm(st.role==='owner'?t('Clan verlassen? Als Besitzer geht der Clan an das nächste Mitglied.'):t('Clan wirklich verlassen?')))return;
-    try{await AW.clanLeave();UI.clanTab=null;clReset();await clLoad(true);render();toast(t('Clan verlassen'),'good')}catch(e){toastErr(e)}};
+  /* Verlassen erst nach Halten (kein versehentlicher Klick) */
+  const lv=p.querySelector('#clLeave');if(lv)holdToConfirm(lv,{onConfirm:async()=>{
+    try{await AW.clanLeave();UI.clanTab=null;clReset();await clLoad(true);render();toast(t('Clan verlassen'),'good')}catch(e){toastErr(e)}
+  }});
   p.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{UI.clanMenu=UI.clanMenu===b.dataset.cm?null:b.dataset.cm;render()});
-  p.querySelectorAll('[data-ca]').forEach(b=>b.onclick=async()=>{
+  p.querySelectorAll('[data-ca]').forEach(b=>{
     const[act,uid]=b.dataset.ca.split(':');
-    try{
-      if(act==='mute'){const m=(UI.clanMembers||[]).find(x=>String(x.user_id)===uid);await AW.clanAct(uid,m&&m.muted?'unmute':'mute')}
-      else if(act==='role'){const m=(UI.clanMembers||[]).find(x=>String(x.user_id)===uid);await AW.clanAct(uid,m&&m.role==='admin'?'member':'admin')}
-      else if(act==='owner'){if(!confirm(t('Clan wirklich übergeben?')))return;await AW.clanAct(uid,'owner')}
-      else if(act==='kick'){if(!confirm(t('Mitglied wirklich entfernen?')))return;await AW.clanAct(uid,'kick')}
-      UI.clanMenu=null;clReset();await clLoad(true);render();toast('✓','good')
-    }catch(e){toastErr(e)}});
+    const run=async()=>{
+      try{
+        if(act==='mute'){const m=(UI.clanMembers||[]).find(x=>String(x.user_id)===uid);await AW.clanAct(uid,m&&m.muted?'unmute':'mute')}
+        else if(act==='role'){const m=(UI.clanMembers||[]).find(x=>String(x.user_id)===uid);await AW.clanAct(uid,m&&m.role==='admin'?'member':'admin')}
+        else if(act==='owner'){if(!confirm(t('Clan wirklich übergeben?')))return;await AW.clanAct(uid,'owner')}
+        else if(act==='kick'){await AW.clanAct(uid,'kick')}
+        UI.clanMenu=null;clReset();await clLoad(true);render();toast('✓','good')
+      }catch(e){toastErr(e)}
+    };
+    /* Mitglied entfernen ist ein Löschen: erst halten */
+    if(act==='kick'){holdToConfirm(b,{duration:1200,doneText:t('Entfernt'),onConfirm:run});return}
+    b.onclick=run;
+  });
   const ig=p.querySelector('#clInvGo');if(ig)ig.onclick=async()=>{
     const v=p.querySelector('#clInvN').value.trim(),m=/^(.+)#(\d{4})$/.exec(v);
     if(!m){toast(t('Format: Name#1234'),'bad');return}

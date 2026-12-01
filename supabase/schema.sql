@@ -1475,3 +1475,19 @@ where not exists (select 1 from public.news where version = 'v40');
 insert into public.news (version, title, body)
 select 'v41', 'Anmeldung mit GitHub und Discord repariert', 'Wenn dein GitHub- oder Discord-Konto schon mit einem Spielkonto verknüpft war, kamst du nach dem Autorisieren zurück, ohne angemeldet zu sein. Jetzt wirst du in diesem Fall automatisch in dein bestehendes Konto eingeloggt, und bei anderen Fehlern erscheint eine Meldung statt Stille.'
 where not exists (select 1 from public.news where version = 'v41');
+
+-- ============ v42: Deutschland und Costa Rica sind ultimativ, aber mit Rubys kaufbar ============
+-- Beide Flaggen stehen wieder im Shop; buy_item liest den Preis aus shop_items.
+-- (Dieselbe Migration liegt als supabase/migrations/20261201_flags_rubys.sql vor und ist live eingespielt.)
+insert into public.shop_items(id,price) values ('flag:de',600),('flag:cr',600)
+on conflict (id) do update set price = excluded.price;
+-- AntWars + enthaelt die beiden Flaggen nicht mehr (buy_plus und redeem_code nutzen diese Liste).
+create or replace function public.plus_item_ids() returns text[]
+language sql immutable set search_path = public as $$
+  select array['hat:pharaoh','hat:nebula','crown:omega','crown:aurora','pattern:plus','pattern:aurora','ship:leviathan','ship:nebula',
+    'bskin:aurum','bskin:void','tskin:aurum','tskin:void','rskin:aurum','rskin:void','flag:p_plus','flag:p_aurum']
+$$;
+-- News v42
+insert into public.news (version, title, body)
+select 'v42', 'Rubys fliegen zur Anzeige, Löschen nur mit Halten', 'Belohnungen aus Quests sind jetzt sichtbar: Beim Abholen poppt der Knopf mit einem goldenen Ring, und die Rubys gleiten von dort zu deiner Rubys-Anzeige – im Shop genauso beim Kauf. Löschen passiert nicht mehr aus Versehen: „Clan verlassen“, „Entfernen“ bei Mitgliedern und „Profilbild entfernen“ musst du kurz gedrückt halten, bis sich der Knopf rot füllt; beim Profilbild kannst du es danach noch rückgängig machen. Deutschland und Costa Rica bleiben ultimativ, sind aber wieder mit Rubys kaufbar und gehören nicht mehr zu AntWars +.'
+where not exists (select 1 from public.news where version = 'v42');

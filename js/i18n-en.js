@@ -455,5 +455,6 @@ Object.assign(EN,{
 'FORTSCHRITT':'PROGRESS','BELOHNUNG':'REWARD','ALLE STUFEN':'ALL TIERS','Antwort schreiben …':'Write a reply …',
 'Kein Clan gefunden.':'No clan found.','von':'of','Stufe':'Tier','Siege':'Wins',
 'Clan-Logo':'Clan logo','Bild wählen':'Choose image','PNG, JPG oder WebP, max. 4 MB – quadratisch zugeschnitten.':'PNG, JPG or WebP, max. 4 MB – cropped to a square.',
-'Anzahl':'Count','Anzahl Gegner':'Number of opponents'
+'Anzahl':'Count','Anzahl Gegner':'Number of opponents',
+'Bestätigt':'Confirmed','Entfernt':'Removed','Rückgängig':'Undo','Gelöscht':'Deleted','Profilbild entfernt':'Profile picture removed'
 });

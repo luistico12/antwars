@@ -1437,3 +1437,43 @@ body.ingame #toasts{bottom:calc(min(44vh,320px) + 18px);left:10px}
 #hdrProf .nm{max-width:none;overflow:visible;text-overflow:clip}
 #hdrProf{flex:0 0 auto;max-width:none}
 #dayLabel,#viewtabs{flex-shrink:1;min-width:0}
+
+/* ===== v42: Abholen-Animation, Halten zum Löschen, Rückgängig-Hinweis ===== */
+/* Abholen: der Knopf poppt mit goldenem Ring, die Rubys gleiten zur Anzeige */
+.qx-rw.go{position:relative}
+.qx-rw.pop{animation:clPop .42s cubic-bezier(.3,1.5,.5,1)}
+.qx-rw.pop:after{content:"";position:absolute;inset:-6px;border-radius:16px;border:2px solid rgba(255,205,120,.95);animation:clRing .55s ease-out forwards;pointer-events:none}
+
+/* Halten zum Löschen: rote Füllung läuft von links nach rechts, dann „Bestätigt“ */
+.btn.holdbtn{position:relative;overflow:hidden;isolation:isolate;touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer;
+  border-color:rgba(255,87,87,.6);background:rgba(255,87,87,.12);color:#ffb3b3;
+  transition:transform .15s cubic-bezier(.23,1,.32,1),border-color .15s,background-color .15s,color .15s}
+.holdbtn .holdlbl,.holdbtn .holdfill{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:100%}
+.holdbtn .holdlbl{position:relative;z-index:1}
+.holdbtn .holdlbl .svg,.holdbtn .holdfill .svg{width:16px;height:16px}
+.holdbtn .holdfill{position:absolute;inset:0;z-index:2;background:var(--ac);color:#fff;clip-path:inset(0 100% 0 0);
+  transition:clip-path 180ms cubic-bezier(.23,1,.32,1);pointer-events:none}
+.holdbtn.holding{transform:scale(.985)}
+.holdbtn.held{border-color:rgba(60,200,120,.65);background:rgba(60,200,120,.16);color:#8ef0bb;cursor:default}
+.holdbtn:focus-visible{outline:2px solid rgba(255,87,87,.8);outline-offset:2px}
+
+/* Rückgängig-Meldung über der Werbeleiste */
+.undo-note{position:fixed;left:50%;bottom:calc(var(--adh) + 18px);transform:translateX(-50%);z-index:9600;
+  display:flex;align-items:center;gap:10px;padding:7px 7px 7px 13px;border-radius:13px;max-width:calc(100vw - 32px);
+  background:rgba(18,24,38,.92);border:1px solid var(--glass-edge);color:#e6ebf5;
+  box-shadow:0 22px 60px -26px #000;backdrop-filter:blur(20px) saturate(1.6);
+  animation:unIn .26s cubic-bezier(.23,1,.32,1)}
+.undo-note.out{animation:unOut .22s ease forwards}
+.un-ic{display:flex;flex:none}.un-ic .svg{width:16px;height:16px;stroke:#4ade9d}
+.un-tx{font:700 12.5px/1.2 var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.un-btn{position:relative;flex:none;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;
+  min-width:104px;height:30px;padding:0 11px;border-radius:9px;border:1px solid var(--ln);background:rgba(255,255,255,.07);
+  color:#e6ebf5;font:800 12px/1 var(--ui);cursor:pointer;transition:transform .15s}
+.un-btn:active{transform:scale(.97)}
+.un-btn .un-l,.un-btn .un-f{display:inline-flex;align-items:center;gap:6px}
+.un-btn .svg{width:13px;height:13px}
+.un-btn .un-f{position:absolute;inset:0;justify-content:center;background:#e6ebf5;color:#0d131f;
+  clip-path:inset(0 0 0 0);transition:clip-path 180ms linear;pointer-events:none}
+@keyframes unIn{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes unOut{to{opacity:0;transform:translate(-50%,10px)}}
+@media (prefers-reduced-motion:reduce){.qx-rw.pop{animation:none}.qx-rw.pop:after{display:none}.undo-note,.undo-note.out{animation:none}}

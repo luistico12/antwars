@@ -199,3 +199,83 @@ function nameShow(){
 }
 /* Geschützter Bereich: ohne gültige Session kein Spielbildschirm */
 function requireSession(){if(REMOTE&&!AW.loggedIn){loginShow();return false}return true}
+
+/* ---------- Halten zum Bestätigen (Löschen) und Rückgängig-Hinweis ---------- */
+const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Macht aus einem Knopf einen Löschknopf: erst 1,6 s halten (Maus, Finger, Tastatur),
+   dann läuft onConfirm. Ein normaler Klick löscht nichts. opt: {duration, doneText, onConfirm}. */
+function holdToConfirm(btn,opt){
+  if(!btn||btn.dataset.hold)return null;
+  const o=Object.assign({duration:1600,doneText:t('Bestätigt'),onConfirm:()=>{}},opt||{});
+  btn.dataset.hold='1';
+  const inner=btn.innerHTML;
+  btn.classList.add('holdbtn');btn.setAttribute('aria-busy','false');
+  btn.innerHTML=`<span class="holdlbl">${inner}</span><span class="holdfill" aria-hidden="true">${inner}</span>`;
+  const fill=btn.querySelector('.holdfill');
+  let timer=0,pid=null,holding=false,mode='pointer';
+  const stop=()=>{
+    if(!holding)return;
+    holding=false;pid=null;clearTimeout(timer);timer=0;
+    btn.classList.remove('holding');btn.setAttribute('aria-busy','false');
+    fill.style.transitionDuration='180ms';fill.style.clipPath='inset(0 100% 0 0)';
+  };
+  const complete=()=>{
+    if(!holding)return;
+    holding=false;clearTimeout(timer);timer=0;
+    btn.classList.remove('holding');btn.classList.add('held');
+    btn.setAttribute('aria-busy','false');
+    fill.style.transitionDuration='0ms';fill.style.clipPath='inset(0 0 0 0)';
+    btn.innerHTML=`<span class="holdlbl">${ico('check')} ${esc(o.doneText)}</span>`;
+    try{o.onConfirm(mode)}catch(e){toastErr(e)}
+  };
+  const start=m=>{
+    if(btn.disabled||btn.classList.contains('held')||holding)return;
+    mode=m;holding=true;
+    btn.classList.add('holding');btn.setAttribute('aria-busy','true');
+    fill.style.transitionDuration=(m==='keyboard'||reduceMotion())?'0ms':o.duration+'ms';
+    fill.style.clipPath='inset(0 0 0 0)';
+    clearTimeout(timer);timer=setTimeout(complete,o.duration);
+  };
+  btn.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    pid=e.pointerId;try{btn.setPointerCapture(pid)}catch(_){}
+    start('pointer');
+  });
+  btn.addEventListener('pointermove',e=>{
+    if(!holding||pid!==e.pointerId)return;
+    const r=btn.getBoundingClientRect(),p=8;
+    if(e.clientX<r.left-p||e.clientX>r.right+p||e.clientY<r.top-p||e.clientY>r.bottom+p){
+      stop();try{btn.releasePointerCapture(e.pointerId)}catch(_){}
+    }
+  });
+  btn.addEventListener('pointerup',e=>{if(pid===e.pointerId)stop()});
+  btn.addEventListener('pointercancel',e=>{if(pid===e.pointerId)stop()});
+  btn.addEventListener('lostpointercapture',stop);
+  btn.addEventListener('blur',stop);
+  btn.addEventListener('keydown',e=>{
+    if(e.repeat||(e.key!=='Enter'&&e.key!==' '))return;
+    e.preventDefault();start('keyboard');
+  });
+  btn.addEventListener('keyup',e=>{
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    e.preventDefault();stop();
+  });
+  btn.addEventListener('click',e=>{if(!btn.classList.contains('held'))e.preventDefault()});
+  return btn;
+}
+/* Meldung „gelöscht“ mit Rückgängig-Knopf, läuft nach `duration` ab */
+function undoNotice(opt){
+  const o=Object.assign({duration:5000,message:t('Gelöscht')},opt||{});
+  const el=document.createElement('div');
+  el.className='undo-note';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
+  el.innerHTML=`<span class="un-ic">${ico('check')}</span><span class="un-tx">${esc(o.message)}</span>
+    <button class="un-btn" type="button"><span class="un-l">${ico('refresh')} ${t('Rückgängig')}</span><span class="un-f" aria-hidden="true">${ico('refresh')} ${t('Rückgängig')}</span></button>`;
+  document.body.appendChild(el);
+  const fill=el.querySelector('.un-f');
+  let done=false,timer=0;
+  const close=()=>{if(done)return;done=true;clearTimeout(timer);el.classList.add('out');setTimeout(()=>el.remove(),240)};
+  timer=setTimeout(()=>{close();o.onExpire&&o.onExpire()},o.duration);
+  el.querySelector('.un-btn').onclick=()=>{close();o.onUndo&&o.onUndo()};
+  requestAnimationFrame(()=>{fill.style.transitionDuration=(reduceMotion()?0:o.duration)+'ms';fill.style.clipPath='inset(0 100% 0 0)'});
+  return el;
+}

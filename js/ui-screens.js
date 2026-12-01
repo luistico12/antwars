@@ -227,8 +227,8 @@ function cosModal(id){
     if(pl){el.remove();UI.shopTab='plus';UI.shopTier='all';openScreen('shop',undefined,false);return}
     if(e.target.closest('[data-goship]')){el.remove();UI.shopTab='ship';UI.shopTier='all';openScreen('shop',undefined,false);return}
     const buy=e.target.closest('[data-buy]');
-    if(buy){const card=buy.closest('.cosm-pv'),rc=card?card.getBoundingClientRect():null,pic=card?card.innerHTML:'';
-      AW.buy(buy.dataset.buy).then(()=>{el.remove();if(rc)flyBits(rc,pic,1,52)}).catch(toastErr);return}
+    if(buy){const rc=buy.getBoundingClientRect(),it=SHOP_BY_ID[buy.dataset.buy];
+      AW.buy(buy.dataset.buy).then(()=>{el.remove();flyBits(rc,ico('ruby'),Math.max(2,Math.min(8,Math.round((it?it.price:100)/80))),22)}).catch(toastErr);return}
     const eqq=e.target.closest('[data-eq]');
     if(eqq){const it=SHOP_BY_ID[eqq.dataset.eq],cur=(AW.profile||{})[it.kind];
       AW.update({[it.kind]:cur===it.key?null:it.key}).then(()=>el.remove()).catch(toastErr);return}
@@ -272,8 +272,8 @@ S.shop.bind=p=>{
   p.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>cosModal(el.dataset.open));
   p.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>{UI.shopTab='plus';UI.shopTier='all';render()});
   p.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{
-    const card=b.closest('.shcard'),pv=card&&card.querySelector('.shpv'),rc=card?card.getBoundingClientRect():null,pic=pv?pv.innerHTML:'';
-    try{await AW.buy(b.dataset.buy);if(rc)flyBits(rc,pic||ico('ruby'),1,52)}catch(e){toastErr(e)}});
+    const rc=b.getBoundingClientRect(),it=SHOP_BY_ID[b.dataset.buy];
+    try{await AW.buy(b.dataset.buy);flyBits(rc,ico('ruby'),Math.max(2,Math.min(8,Math.round((it?it.price:100)/80))),22)}catch(e){toastErr(e)}});
   p.querySelectorAll('[data-eq]').forEach(b=>b.onclick=async()=>{const it=SHOP_BY_ID[b.dataset.eq],pr=AW.profile,cur=pr[it.kind];
     try{await AW.update({[it.kind]:cur===it.key?null:it.key})}catch(e){toastErr(e)}});
 };

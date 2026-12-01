@@ -8,8 +8,8 @@ const REMOTE=!!(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY);
 /* ---- Katalog (Anzeige; maßgeblich sind die Preise in der DB-Tabelle shop_items bzw. im lokalen Fallback) ---- */
 const HATS=[['cap','Kappe',20],['beanie','Wollmütze',22],['flower','Blume',24],['party','Partyhut',26],['helmet','Helm',30],['top','Zylinder',34],['pirate','Piratenhut',38],['mushroom','Pilzhut',42],['wizard','Zaubererhut',50],['cowboy','Cowboyhut',56],['chef','Kochmütze',62],['miner','Grubenhelm',70],['viking','Wikingerhelm',80],['headphones','Kopfhörer',92],['crown','Krone',105],['halo','Heiligenschein',120],['santa','Weihnachtsmütze',140],['astro','Astronautenhelm',170],['pharaoh','Pharaonenkrone',0],['nebula','Nebelkappe',0]];
 const WORLD_FLAGS=['de','gb','us','fr','es','it','nl','pl','pt','br','ar','mx','ca','au','jp','kr','cn','in','tr','ru','ua','se','no','dk','fi','at','ch','ie','be','gr','cz','hu','ro','bg','rs','sk','si','il','sa','eg','za','bd','mk','cr'];
-/* „Ultimative“ Weltflaggen: nur mit AntWars + (wer sie früher gekauft hat, behält sie) */
-const PLUS_FLAGS=['de','cr'];
+/* „Ultimative“ Weltflaggen: teuer, aber mit Rubys kaufbar – unabhängig von AntWars + */
+const ULTRA_FLAGS={de:600,cr:600};
 const FLAG_NAMES={de:'Deutschland',gb:'Vereinigtes Königreich',us:'USA',fr:'Frankreich',es:'Spanien',it:'Italien',nl:'Niederlande',pl:'Polen',pt:'Portugal',br:'Brasilien',ar:'Argentinien',mx:'Mexiko',ca:'Kanada',au:'Australien',jp:'Japan',kr:'Südkorea',cn:'China',in:'Indien',tr:'Türkei',ru:'Russland',ua:'Ukraine',se:'Schweden',no:'Norwegen',dk:'Dänemark',fi:'Finnland',at:'Österreich',ch:'Schweiz',ie:'Irland',be:'Belgien',gr:'Griechenland',cz:'Tschechien',hu:'Ungarn',ro:'Rumänien',bg:'Bulgarien',rs:'Serbien',sk:'Slowakei',si:'Slowenien',il:'Israel',sa:'Saudi-Arabien',eg:'Ägypten',za:'Südafrika',bd:'Bangladesch',mk:'Nordmazedonien',cr:'Costa Rica'};
 const ANT_FLAGS=[['a_red','Rote Kolonie',30],['a_green','Blattschneider',30],['a_gold','Goldstern',32],['a_stripe','Streifen',34],['a_mound','Hügelwacht',40],['a_fungus','Pilzgarten',45],['a_swords','Kriegsbanner',52],['a_queen','Königin',60],['p_plus','AntWars +',0],['p_aurum','Goldene Kolonie',0]];
 /* Profilbild: kleines Bild als Data-URL (nur png/jpeg/webp, höchstens 30 kB), wird nur per <img> angezeigt */
@@ -18,7 +18,8 @@ const CROWNS=[['monarch','Königskrone',40],['ruby','Rubinkrone',55],['coral','K
 const PATTERNS=[['stripes','Diagonalen',25],['diagonal','Streifen',25],['checker','Schachbrett',28],['dots','Punkte',30],['bricks','Mauerwerk',35],['hearts','Herzchen',38],['stars','Sterne',42],['waves','Wellen',48],['grid','Gitter',52],['arrows','Pfeile',58],['hexes','Waben',65],['scales','Schuppen',72],['plus','Plus-Muster',0],['aurora','Polarlicht',0]];
 const SHIPS=[['leaf','Blattkahn',60],['paper','Papierboot',75],['duck','Entenboot',90],['turtle','Schildkrötenfloß',100],['viking','Wikingerboot',110],['ice','Eisbrecher',125],['steam','Dampfer',145],['pirate','Piratenschiff',170],['ghost','Geisterschiff',190],['golden','Goldgaleone',230],['leviathan','Leviathan',0],['nebula','Nebelgaleone',0]];
 /* Eine Schiffs-Kosmetik gilt für normales Boot, Kriegs- und Handelsschiff (gleiche Schlüssel). */
-/* Kosmetik in Stufen. Preis 0 = nur über AntWars + erhältlich (Stufe „Ultimativ“). */
+/* Kosmetik in Stufen. Preis 0 = nur über AntWars + erhältlich (Stufe „Ultimativ“).
+   ULTRA_FLAGS sind ebenfalls „Ultimativ“, aber ganz normal mit Rubys kaufbar. */
 const TIERS={common:'Gewöhnlich',rare:'Selten',epic:'Episch',legendary:'Legendär',mythic:'Mythisch',ultimate:'Ultimativ'};
 const TIER_ORDER=['common','rare','epic','legendary','mythic'];
 const PLUS_COST=900,PLUS_DAYS=30;
@@ -31,15 +32,15 @@ const SHOP=[
   ...Object.entries(TSKINS).filter(([id])=>id!=='default').map(([id,x])=>({id:'tskin:'+id,kind:'tskin',key:id,name:x.n,price:x.price||0,plus:!x.price})),
   ...Object.entries(RSKINS).filter(([id])=>id!=='default').map(([id,x])=>({id:'rskin:'+id,kind:'rskin',key:id,name:x.n,price:x.price||0,plus:!x.price})),
   ...cosRows(HATS,'hat'),
-  ...WORLD_FLAGS.map(id=>({id:'flag:'+id,kind:'flag',key:id,name:FLAG_NAMES[id],price:PLUS_FLAGS.includes(id)?0:['gb','us','fr','es','it','nl','pl'].includes(id)?1:2,plus:PLUS_FLAGS.includes(id)})),
+  ...WORLD_FLAGS.map(id=>{const u=ULTRA_FLAGS[id];return {id:'flag:'+id,kind:'flag',key:id,name:FLAG_NAMES[id],price:u||(['gb','us','fr','es','it','nl','pl'].includes(id)?1:2),plus:false,ultra:!!u}}),
   ...cosRows(ANT_FLAGS,'flag').map(i=>({...i,custom:true}))
 ];
 /* Stufen aus der Preisspanne je Art (gleiche Art = gleiche Skala), Plus-Artikel sind „Ultimativ“ */
 (function tiers(){
-  const by={};for(const i of SHOP)if(!i.plus)(by[i.kind]=by[i.kind]||[]).push(i);
+  const by={};for(const i of SHOP)if(!i.plus&&!i.ultra)(by[i.kind]=by[i.kind]||[]).push(i);
   for(const k in by){const l=by[k].slice().sort((a,b)=>a.price-b.price),n=l.length;
     l.forEach((it,i)=>{it.tier=TIER_ORDER[Math.min(4,Math.floor((n>1?i/(n-1):0)*5))]})}
-  for(const i of SHOP)if(i.plus)i.tier='ultimate';
+  for(const i of SHOP)if(i.plus||i.ultra)i.tier='ultimate';
   /* „Am beliebtesten“: je Art der mittlere (epische) Artikel */
   for(const k of['crown','ship','pattern','bskin','hat']){const it=SHOP.find(i=>i.kind===k&&i.tier==='epic');if(it)it.pop=true}
 })();
@@ -407,6 +408,7 @@ const Local={
   }
 };
 const DEFAULT_NEWS=[
+  {id:'d52',version:'v42',title:'Rubys fliegen zur Anzeige, Löschen nur mit Halten',body:'Belohnungen aus Quests sind jetzt sichtbar: Beim Abholen poppt der Knopf mit einem goldenen Ring, und die Rubys gleiten von dort zu deiner Rubys-Anzeige – im Shop genauso beim Kauf. Löschen passiert nicht mehr aus Versehen: „Clan verlassen“, „Entfernen“ bei Mitgliedern und „Profilbild entfernen“ musst du kurz gedrückt halten, bis sich der Knopf rot füllt; beim Profilbild kannst du es danach noch rückgängig machen. Deutschland und Costa Rica bleiben ultimativ, sind aber wieder mit Rubys kaufbar und gehören nicht mehr zu AntWars +.',created_at:'2026-12-01T10:00:00Z'},
   {id:'d51',version:'v41',title:'Anmeldung mit GitHub und Discord repariert',body:'Wenn dein GitHub- oder Discord-Konto schon mit einem Spielkonto verknüpft war, kamst du nach dem Autorisieren zurück, ohne angemeldet zu sein. Jetzt wirst du in diesem Fall automatisch in dein bestehendes Konto eingeloggt, und bei anderen Fehlern erscheint eine Meldung statt Stille.',created_at:'2026-11-30T08:30:00Z'},
   {id:'d50',version:'v40',title:'Bauen per Touch zuverlässig',body:'Auf Tablet und Handy baust du in der Kolonie jetzt zuverlässig: Ein Tipp baut den gewählten Raum direkt beim Loslassen, auch wenn der Finger etwas wackelt oder du länger drückst. Vorher blieb der Tipp dann manchmal ohne Wirkung. Ziehen über mehrere Zellen baut weiter mehrere Räume.',created_at:'2026-11-30T08:00:00Z'},
   {id:'d49',version:'v39',title:'Gegner bauen Häfen – mehr Handelsschiffe',body:'Die Gegner bauen jetzt Häfen an ihren Küsten, bis zu zwei je Küstengebiet. Dadurch fahren Handelsschiffe nicht mehr nur zwischen deinen eigenen Häfen, sondern auch zwischen den Häfen der anderen Reiche – die See ist deutlich belebter. Deine eigenen Häfen, Schiffe und Handelswege funktionieren unverändert.',created_at:'2026-11-29T18:40:00Z'},

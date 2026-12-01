@@ -64,14 +64,24 @@ function achieveAnim(q){
   if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
     d.animate([{transform:'translateY(-14px) scale(.86)',opacity:0},{transform:'translateY(0) scale(1)',opacity:1}],{duration:300,easing:'cubic-bezier(.2,.9,.3,1.3)'});
 }
-/* Abholen-Knöpfe in der Erfolge-Liste (Tages-, Wochen- und Karriere-Quests) */
+/* Abholen-Knöpfe in der Erfolge-Liste (Tages-, Wochen- und Karriere-Quests).
+   Der Knopf poppt mit goldenem Ring, danach fliegen die Rubys zur Anzeige. */
 function bindQClaims(p){
   p.querySelectorAll('[data-claim]').forEach(b=>b.onclick=async()=>{
-    if(b.disabled)return;
-    const id=b.dataset.claim,q=QUESTS.find(x=>x[0]===id);
-    b.disabled=true;
-    try{await AW.claim(id);if(q)achieveAnim(q);if(SCR.cur&&SCR.cur.name==='achievements')render()}
-    catch(e){b.disabled=false;toastErr(e)}
+    if(b.disabled||b.dataset.busy)return;
+    const id=b.dataset.claim,q=QUESTS.find(x=>x[0]===id),rw=(q&&q[4])||3;
+    b.dataset.busy='1';b.disabled=true;
+    p.querySelectorAll(`[data-claim="${id}"]`).forEach(x=>x.classList.add('pop'));
+    const rc=b.getBoundingClientRect();
+    try{
+      /* kurz warten, damit das Aufpoppen sichtbar ist, bevor neu gezeichnet wird */
+      if(!reduceMotion())await new Promise(r=>setTimeout(r,300));
+      await AW.claim(id);
+      flyBits(rc,ico('ruby'),Math.max(2,Math.min(8,Math.round(rw/25))),22);
+      if(q)achieveAnim(q);
+      if(SCR.cur&&SCR.cur.name==='achievements')render();
+    }
+    catch(e){delete b.dataset.busy;b.disabled=false;p.querySelectorAll('.pop').forEach(x=>x.classList.remove('pop'));toastErr(e)}
   });
 }
 function qxRow(q){
@@ -224,7 +234,14 @@ S.profile=()=>{
 const _profBindOld=null;
 S.profile.bind=p=>{
   const af=p.querySelector('#pAvF');if(af)af.onchange=async()=>{try{const d=await cropAvatar(af.files[0]);af.value='';if(d){await AW.update({avatar:d});toast(t('Gespeichert'),'good')}}catch(e){af.value='';toastErr(e)}};
-  const ax=p.querySelector('#pAvX');if(ax)ax.onclick=async()=>{try{await AW.update({avatar:null})}catch(e){toastErr(e)}};
+  /* Profilbild löschen: erst halten, danach lässt es sich noch rückgängig machen */
+  const ax=p.querySelector('#pAvX');
+  if(ax){const oldAv=(AW.profile&&AW.profile.avatar)||null;
+    holdToConfirm(ax,{duration:1200,doneText:t('Entfernt'),onConfirm:async()=>{
+      try{await AW.update({avatar:null});
+        undoNotice({message:t('Profilbild entfernt'),onUndo:async()=>{try{await AW.update({avatar:oldAv})}catch(e){toastErr(e)}}})}
+      catch(e){toastErr(e)}
+    }})}
   p.querySelectorAll('.pf-tabs [data-t]').forEach(b=>b.onclick=()=>{UI.profTab=b.dataset.t;render()});
   p.querySelectorAll('#pfM [data-m]').forEach(b=>b.onclick=()=>{UI.profMode=b.dataset.m;render()});
   p.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{UI.histOpen=UI.histOpen===b.dataset.g?null:b.dataset.g;render()});
