@@ -84,7 +84,7 @@ function bindQClaims(p){
     catch(e){delete b.dataset.busy;b.disabled=false;p.querySelectorAll('.pop').forEach(x=>x.classList.remove('pop'));toastErr(e)}
   });
 }
-/* Tages-Serie: jeden Tag abholen. Tag 7 schenkt 3 Tage AntWars + (höchste Belohnung). */
+/* Tages-Serie: jeden Tag abholen. Tag 7 schenkt 200 Rubys und 3 Tage AntWars + (höchste Belohnung). */
 function streakState(){
   const p=AW.profile||{},today=dayKey(),y=new Date(Date.now()-864e5).toISOString().slice(0,10);
   const n=p.streak_n||0,day=p.streak_day||null,alive=day===today||day===y;
@@ -93,12 +93,12 @@ function streakState(){
 function streakCard(){
   const s=streakState(),step=((Math.max(1,s.next)-1)%7)+1,done=s.claimed;
   const days=[1,2,3,4,5,6,7].map(d=>{const r=streakReward(d),on=d<step||(done&&d<=step),cur=d===step;
-    return `<div class="st-day ${cur?'cur':''} ${on?'on':''}"><span>Tag ${d}</span><b>${r.plus?`+3 ${t('Tage')} +`:`+${r.rubys} ${ico('ruby')}`}</b></div>`}).join('');
+    return `<div class="st-day ${cur?'cur':''} ${on?'on':''}"><span>Tag ${d}</span><b>+${r.rubys} ${ico('ruby')}</b>${r.plus?`<em class="st-plus">+${r.plus} ${t('Tage')} +</em>`:''}</div>`}).join('');
   return `<div class="st-card ${done?'done':''}">
     <div class="st-h"><span class="st-fire">${ico('flame')}</span><div><b>${t('Tages-Serie')}</b><span>${done?`${t('Tag')} ${s.n} ${t('gesichert – komm morgen wieder')}`:`${t('Tag')} ${step} ${t('wartet auf dich')}`}</span></div></div>
     <div class="st-days">${days}</div>
     ${done?`<span class="st-claimed">${ico('check')} ${t('Für heute abgeholt')}</span>`
-      :`<button class="qx-claim st-claim" data-streak="1" type="button"><i></i><span>${t('Abholen')}</span><b>${step===7?`+3 ${t('Tage')} +`:`+${streakReward(step).rubys} ${ico('ruby')}`}</b></button>`}
+      :`<button class="qx-claim st-claim" data-streak="1" type="button"><i></i><span>${t('Abholen')}</span><b>+${streakReward(step).rubys} ${ico('ruby')}${step===7?` · +3 ${t('Tage')} +`:''}</b></button>`}
   </div>`;
 }
 function qxRow(q){

@@ -25,8 +25,8 @@ const TIER_ORDER=['common','rare','epic','legendary','mythic'];
 const PLUS_COST=900,PLUS_DAYS=30;
 /* AntWars + gibt 20 % Rabatt auf alle normalen Kosmetikstücke */
 const PLUS_OFF=0.2;
-/* Tages-Serie: der siebte Tag schenkt 3 Tage AntWars + – die höchste Belohnung */
-const STREAK_LADDER=[{rubys:20},{rubys:30},{rubys:45},{rubys:60},{rubys:80},{rubys:110},{rubys:150,plus:3}];
+/* Tages-Serie: der siebte Tag schenkt 200 Rubys und 3 Tage AntWars + – die höchste Belohnung */
+const STREAK_LADDER=[{rubys:20},{rubys:30},{rubys:45},{rubys:60},{rubys:80},{rubys:110},{rubys:200,plus:3}];
 const streakReward=n=>{const i=(Math.max(1,n|0)-1)%7,s=STREAK_LADDER[i];return{rubys:s.rubys,plus:s.plus||0,day:i+1}};
 const cosRows=(rows,kind)=>rows.map(([id,n,p])=>({id:kind+':'+id,kind,key:id,name:n,price:p||0,plus:!p}));
 const SHOP=[

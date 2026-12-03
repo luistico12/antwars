@@ -1542,7 +1542,7 @@ begin
   return new;
 end $$;
 
--- Tages-Serie: einmal pro Tag (UTC). Tag 1–7: 20/30/45/60/80/110/150 Rubys,
+-- Tages-Serie: einmal pro Tag (UTC). Tag 1–7: 20/30/45/60/80/110/200 Rubys,
 -- jeder siebte Tag zusätzlich 3 Tage AntWars + (höchste Belohnung).
 create or replace function public.claim_streak() returns jsonb
 language plpgsql security definer set search_path=public as $$
@@ -1554,7 +1554,7 @@ begin
   if me.id is null then raise exception 'Profil fehlt'; end if;
   if me.streak_day = tz then raise exception 'Für heute schon abgeholt'; end if;
   n := case when me.streak_day = tz - 1 then coalesce(me.streak_n,0) + 1 else 1 end;
-  rw := case ((n-1) % 7) when 0 then 20 when 1 then 30 when 2 then 45 when 3 then 60 when 4 then 80 when 5 then 110 else 150 end;
+  rw := case ((n-1) % 7) when 0 then 20 when 1 then 30 when 2 then 45 when 3 then 60 when 4 then 80 when 5 then 110 else 200 end;
   pdays := case when (n-1) % 7 = 6 then 3 else 0 end;
   perform set_config('app.rpc','1',true);
   update public.profiles set

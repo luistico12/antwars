@@ -1505,6 +1505,7 @@ body.ingame #toasts{bottom:calc(min(44vh,320px) + 18px);left:10px}
 .st-day span{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:#8d97ab}
 .st-day b{display:flex;align-items:center;gap:3px;font-size:11.5px;font-weight:800;color:#c9d0de;white-space:nowrap}
 .st-day b .svg{width:12px;height:12px}
+.st-day .st-plus{font-style:normal;font-size:9.5px;font-weight:800;color:#ffb27a;white-space:nowrap}
 .st-day.on{background:rgba(255,145,60,.14);border-color:rgba(255,145,60,.4)}
 .st-day.cur{border-color:#ffb534;background:rgba(255,181,52,.2);box-shadow:0 0 0 1px #ffb534}
 .st-claim{width:100%}
