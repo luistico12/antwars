@@ -3,6 +3,6 @@
   "private": true,
   "description": "Ant Wars: statisches Browser-Spiel. Diese Datei listet nur die per CDN geladene Bibliothek, damit Dependabot/npm audit sie überwachen kann. Version hier und in js/backend.js gemeinsam ändern.",
   "dependencies": {
-    "@supabase/supabase-js": "2.45.4"
+    "@supabase/supabase-js": "2.119.2"
   }
 }
