@@ -180,7 +180,6 @@ Object.assign(EN,{
 "Passwort": "Password",
 "Passwort vergessen?": "Forgot password?",
 "Pause": "Pause",
-"Pilzgarten": "Fungus garden",
 "Piratenhut": "Pirate hat",
 "Polen": "Poland",
 "Portugal": "Portugal",

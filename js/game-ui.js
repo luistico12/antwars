@@ -147,21 +147,19 @@ function renderDock(){
   refreshLive();
 }
 /* Kartenbild im Kolonie-Dock: kleiner Kammer-Ausschnitt im Pixelstil */
+/* Kartenbild im Kolonie-Dock: dieselbe Kammergrafik wie im Bau, nur größer */
 function roleIcon(role){
   const c=document.createElement('canvas');c.width=108;c.height=72;const g=c.getContext('2d'),sp=col.sp;
   g.imageSmoothingEnabled=false;
-  g.fillStyle='#3b2514';g.fillRect(0,0,108,72);
-  g.fillStyle='#2a1a0c';g.fillRect(0,34,108,38);
-  for(let i=0;i<40;i++){g.fillStyle=((i*7)%3)?'rgba(255,222,170,.10)':'rgba(20,10,4,.22)';g.fillRect((i*29)%108,38+((i*17)%30),3,2)}
-  g.fillStyle='#5a3a1c';g.fillRect(10,22,88,34);
-  g.fillStyle='#1a0e06';g.fillRect(14,26,80,26);
-  g.fillStyle='#3a2413';g.fillRect(14,50,80,4);
-  if(role==='f'){for(let i=0;i<5;i++){g.fillStyle=['#3f8a30','#4f9d3a','#6fc24c'][i%3];g.fillRect(18+i*4,42-(i%2)*4,10,4);g.fillStyle='#a6ee80';g.fillRect(19+i*4,42-(i%2)*4,5,1)}}
-  else if(role==='d'){ell(g,24,52,16,5,'#8a5a30');ell(g,24,50,13,4,'#a8764a');g.fillStyle='#c08a52';g.fillRect(18,48,4,2)}
-  else if(role==='m'){for(let i=0;i<3;i++){const x=20+i*9,h=8+i*2;g.fillStyle='#e8dfc4';g.fillRect(x,52-h,3,h);ell(g,x+2,52-h,6,4,'#f4ead0');g.fillStyle='#cdbf98';g.fillRect(x-2,52-h+2,9,1)}}
-  else if(role==='s'){g.fillStyle='#6a1d10';g.fillRect(84,30,3,26);g.fillStyle='#c0452e';g.fillRect(80,28,11,5);g.fillStyle='#ffb0a0';g.fillRect(82,29,7,1)}
-  else if(role==='w'){ell(g,24,52,16,5,'#2f7fb8');ell(g,24,51,13,3,'#58b0e8');g.fillStyle='#cdeaff';g.fillRect(18,50,6,1)}
-  drawAnt(g,58,50,role==='s'?-1:1,0,1.1,role,sp,role==='f'?'leaf':role==='d'?'dirt':role==='m'?'fungus':role==='w'?'water':null,role==='s'?1.25:1.05);
+  const gr=g.createRadialGradient(54,10,6,54,50,74);
+  gr.addColorStop(0,'#573619');gr.addColorStop(1,'#1b0f06');
+  g.fillStyle=gr;g.fillRect(0,0,108,72);
+  for(let i=0;i<34;i++){g.fillStyle=((i*7)%3)?'rgba(255,222,170,.06)':'rgba(10,6,2,.2)';g.fillRect((i*29)%108,(i*17)%72,3,2)}
+  ell(g,54,58,44,14,'#2a1a0c');ell(g,54,56,40,11,'#3a2413');
+  g.save();g.translate(8,20);g.scale(1.4,1.4);
+  drawRoom(g,role==='f'?'leaf':role==='d'?'clay':role==='m'?'farm':role==='w'?'pit':'barracks',0,0,0.8,0,sp);
+  g.restore();
+  drawAnt(g,84,54,role==='s'?-1:1,0,1.1,role,sp,role==='f'?'leaf':role==='d'?'dirt':role==='m'?'fungus':role==='w'?'water':null,role==='s'?1.35:1.2);
   return c;
 }
 function antCard(role,title,txt,ctl){
@@ -173,9 +171,9 @@ function renderAnts(body){
   const step=(r,l)=>`<div class="stepper"><button class="btn sm" data-r="${r}" data-v="-1" type="button" aria-label="Weniger ${l}">-</button><b id="a${r}">0</b><button class="btn sm" data-r="${r}" data-v="1" type="button" aria-label="Mehr ${l}">+</button></div>`;
   body.appendChild(antCard('f','Sammlerinnen','Holen Blätter. Alle Arbeiterinnen ohne anderen Job sammeln.','<div class="stepper"><b id="af">0</b><span class="mini">sammeln</span></div>'));
   body.appendChild(antCard('d','Gräberinnen','Graben Räume und Tunnel und liefern Erde.',step('d','Gräberinnen')));
-  body.appendChild(antCard('m','Pilzzüchterinnen','Machen aus Blättern Pilze. 5 Plätze je Pilzfarm, +3 je Pilzgarten.',step('m','Züchterinnen')+'<p class="mini" id="aMc"></p>'));
+  body.appendChild(antCard('m','Pilzzüchterinnen','Machen aus Blättern Pilze. 5 Plätze je Pilzfarm.',step('m','Züchterinnen')+'<p class="mini" id="aMc"></p>'));
   body.appendChild(antCard('w','Wasserträgerinnen','Tragen Wasser zu den Lehmgruben: zwei je Grube. Ohne sie läuft eine Grube nur teilweise.',step('w','Wasserträgerinnen')+'<p class="mini" id="awc"></p>'));
-  body.appendChild(antCard('s','Soldaten','Die Truppe dieses Gebiets. Kaserne und Wächterhalle erhöhen die Plätze.','<div class="stepper"><b id="as">0</b><span class="mini" id="asc"></span></div><button class="btn sm" id="train" type="button">Ausbilden (6 Pilze)</button>'));
+  body.appendChild(antCard('s','Soldaten','Die Truppe dieses Gebiets. Die Kaserne erhöht die Plätze.','<div class="stepper"><b id="as">0</b><span class="mini" id="asc"></span></div><button class="btn sm" id="train" type="button">Ausbilden (6 Pilze)</button>'));
   const w=document.createElement('div');w.className='card wide';
   w.innerHTML=`<div class="body"><h3>Soldatenanteil</h3><p>So viele der schlüpfenden Ameisen werden Soldaten.</p><input type="range" id="spct" min="0" max="100" step="10" value="${col.spct}" aria-label="Soldatenanteil"><div class="mini" id="spctL"></div></div>`;
   body.appendChild(w);
@@ -183,7 +181,7 @@ function renderAnts(body){
   $$('[data-r]',body).forEach(bt=>bt.onclick=()=>{
     const v=+bt.dataset.v,r=bt.dataset.r;
     if(r==='d')col.diggers=clamp(col.diggers+v,0,Math.max(0,col.w-col.farmers-(col.waterC||0)));
-    else if(r==='m')col.farmers=clamp(col.farmers+v,0,Math.min(col.stats.farmCap||col.stats.farm*5,Math.max(0,col.w-col.diggers-(col.waterC||0))));
+    else if(r==='m')col.farmers=clamp(col.farmers+v,0,Math.min(col.stats.farmCap,Math.max(0,col.w-col.diggers-(col.waterC||0))));
     else{col.waterSet=true;col.waterC=clamp((col.waterC||0)+v,0,Math.min(col.stats.pit*2,Math.max(0,col.w-col.farmers)));col.diggers=clamp(col.diggers,0,Math.max(0,col.w-col.farmers-col.waterC))}
     refreshLive();dockDirty=true;
   });
@@ -199,7 +197,7 @@ function renderAnts(body){
 function renderRooms(body){
   for(const k of Object.keys(ROOMS)){
     const R=ROOMS[k],b=document.createElement('button');b.type='button';b.className='card';b.dataset.k=k;
-    b.innerHTML=`<div class="pic"><canvas width="48" height="32"></canvas></div><div class="body"><h3>${ih(k==='tunnel'?'pick':k==='farm'||k==='fstore'?'mush':k==='eggs'||k==='nursery'?'egg':k==='pit'?'clay':k==='barracks'?'shield':'ant')}${R.n}</h3><p>${R.d}</p><div class="cost"><span data-c="m">${ih('clay')}${R.mat}${k==='tunnel'?' je Stück':''}</span>${R.food?`<span data-c="f">${ih('leaf')}${R.food}</span>`:''}</div></div>`;
+    b.innerHTML=`<div class="pic"><canvas width="48" height="32"></canvas></div><div class="body"><h3>${ih(k==='tunnel'?'pick':k==='farm'||k==='fstore'?'mush':k==='egg'?'egg':k==='pit'?'clay':k==='barracks'?'shield':'ant')}${R.n}</h3><p>${R.d}</p><div class="cost"><span data-c="m">${ih('clay')}${R.mat}${k==='tunnel'?' je Stück':''}</span>${R.food?`<span data-c="f">${ih('leaf')}${R.food}</span>`:''}</div></div>`;
     const g=b.querySelector('canvas').getContext('2d');g.fillStyle='#9a6232';g.fillRect(0,0,48,32);
     if(k==='tunnel'){g.fillStyle='#6a4524';g.fillRect(0,9,48,14);g.fillRect(17,0,14,32);g.fillStyle='#241408';g.fillRect(0,11,48,10);g.fillRect(19,0,10,32)}
     else{ell(g,24,16,24,16,'#6a4524');ell(g,24,16,22,14,'#241408');ell(g,24,18,21,11,'#3a2413');drawRoom(g,k,0,0,0.7,0,col.sp)}
@@ -243,7 +241,7 @@ function renderStat(){
   }else if(statKey==='fungus'){
     const fa=sum(x=>x.e.farmP)*farmOn,up=sum(x=>x.e.upkeep),eg=sum(x=>x.e.eggFood),net=fa+ti.fungus-up-eg;
     h=`<div><h3>Pilze: ${Math.floor(G.fungus)} / ${G.fungusCap}</h3><dl class="kv">${rateRow('Pilzzucht',fa)}${rateRow('Tribut',ti.fungus)}${rateRow('Ameisen fressen',-up)}${rateRow('Eier legen',-eg)}</dl><dl class="kv tot">${rateRow('Bilanz pro Minute',net)}</dl></div>
-    <div><h3>Pilzzüchterinnen pro Kolonie</h3><dl class="kv">${Es.map(x=>`<dt>${nm(x)}</dt><dd>${x.C.farmers} / ${x.e.S.farm*5}</dd>`).join('')}</dl><p class="mini">Pilze brauchst du für Eier und zum Ausbilden. Ohne Pilzlager ist die Menge begrenzt.</p></div>`;
+    <div><h3>Pilzzüchterinnen pro Kolonie</h3><dl class="kv">${Es.map(x=>`<dt>${nm(x)}</dt><dd>${x.C.farmers} / ${x.e.farmCap}</dd>`).join('')}</dl><p class="mini">Pilze brauchst du für Eier und zum Ausbilden. Ohne Pilzlager ist die Menge begrenzt.</p></div>`;
   }else if(statKey==='mat'){
     const dg=sum(x=>x.C.diggers*0.12*pwMul('dig')),pi=sum(x=>x.e.pitEff*0.35);
     h=`<div><h3>Material: ${Math.floor(G.mat)} / ${G.matCap}</h3><dl class="kv">${rateRow('Gräberinnen',dg)}${rateRow('Lehmgruben',pi)}${rateRow('Gebiete und Tribut',ti.mat)}</dl><dl class="kv tot">${rateRow('Bilanz pro Minute',dg+pi+ti.mat)}</dl></div>
@@ -290,6 +288,8 @@ function refreshLive(){
   {const pl=protLeft();if(pl>0)prevProt=1;else if(prevProt){prevProt=0;toast('Die Schutzzeit ist vorbei. Ab jetzt sind Angriffe möglich','bad')}$('#dayLabel').textContent=pl>0?`Schutz ${mmss(pl)}`:''}
   if(typeof hudClock==='function')hudClock();
   renderStat();renderPw();
+  /* Weltkarten-Leiste unten lebt mit: ohne diesen Aufruf blieben Material, Blätter und Truppen stehen */
+  if(view==='map'&&started&&!over&&typeof updateHud==='function')updateHud();
   /* Kolonie-Leiste nicht bei jedem Takt neu bauen (viele Kolonien = teures DOM) */
   {const t=performance.now();if(!refreshLive.t||t-refreshLive.t>900){refreshLive.t=t;renderColSwitch()}}
   if(!col)return;
