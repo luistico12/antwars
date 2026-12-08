@@ -227,7 +227,7 @@ const Remote={
   async adminGrantPlus(id,days){const{error}=await AW.sb.rpc('admin_grant_plus',{pid:id,days:days==null?null:+days});if(error)throw new Error(error.message)},
   async switchAccount(){try{await AW.sb.auth.signOut()}catch(e){AW.user=null;AW.profile=null}Remote.userOut=true;AW.emit()},
   async claim(id){const{error}=await AW.sb.rpc('claim_quest',{qid:id});if(error)throw new Error(error.message);await Remote.loadProfile()},
-  async report(p){const{error}=await AW.sb.rpc('report_stats',{p});if(error)console.warn('report_stats fehlgeschlagen (schema.sql ausgeführt?):',error.message);else await Remote.loadProfile()},
+  async report(p){const{error}=await AW.sb.rpc('report_stats',{p:{...p,tz:tzName()}});if(error)console.warn('report_stats fehlgeschlagen (schema.sql ausgeführt?):',error.message);else await Remote.loadProfile()},
   async players(){const{data}=await AW.sb.from('leaderboard_players').select('*').order('wins',{ascending:false}).limit(100);return data||[]},
   /* Profil eines anderen Spielers ansehen (nur öffentliche Felder, per RPC) */
   async player(id,n,tg){const{data,error}=await AW.sb.rpc('player_public',{pid:id||null,n:n||null,tg:tg||null});if(error){console.warn('player_public:',error.message);throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':'Profil konnte nicht geladen werden')}return data&&data[0]||null},
@@ -290,9 +290,9 @@ const clName=()=>((AW.profile&&AW.profile.username)||'Gast')+'#'+((AW.profile&&A
 const Local={
   async init(){
     let p=lsGet(LP+'profile',null);
-    if(!p){p={id:'local',username:lsGet('ak_name','Gast'),tag:randTag(),clan_tag:'',rubys:0,wins:0,games:0,avatar:null,hat:null,flag:null,crown:null,pattern:null,ship:null,bskin:null,tskin:null,rskin:null,plus_until:null,streak_n:0,streak_day:null,owned:[],quests:{},stats:{},is_admin:false,created_at:new Date().toISOString()};lsSet(LP+'profile',p)}
+    if(!p){p={id:'local',username:lsGet('ak_name','Gast'),tag:randTag(),clan_tag:'',rubys:0,wins:0,games:0,avatar:null,hat:null,flag:null,crown:null,pattern:null,ship:null,bskin:null,tskin:null,rskin:null,plus_until:null,streak_n:0,streak_day:null,played_day:null,owned:[],quests:{},stats:{},is_admin:false,created_at:new Date().toISOString()};lsSet(LP+'profile',p)}
     if(!p.tag){p.tag=randTag();lsSet(LP+'profile',p)}
-    if(p.streak_n==null)p.streak_n=0;if(p.streak_day===undefined)p.streak_day=null;
+    if(p.streak_n==null)p.streak_n=0;if(p.streak_day===undefined)p.streak_day=null;if(p.played_day===undefined)p.played_day=null;
     AW.user={id:'local',email:null,phone:null,local:true};AW.profile=p;
   },
   save(){lsSet(LP+'profile',AW.profile);AW.emit()},
@@ -312,6 +312,7 @@ const Local={
   /* Daily Streak abholen: einmal pro lokalem Kalendertag, siebter Tag = 3 Tage AntWars + */
   async claimStreak(){const a=AW.profile,today=localDayKey(),y=localDayAdd(today,-1),last=String(a.streak_day||'').slice(0,10);
     if(last===today)throw new Error('Für heute schon abgeholt');
+    if(String(a.played_day||'').slice(0,10)!==today)throw new Error('Spiele zuerst eine Partie');
     a.streak_n=(last===y?(a.streak_n||0)+1:1);a.streak_day=today;
     const r=streakReward(a.streak_n);a.rubys=(a.rubys||0)+r.rubys;
     if(r.plus){const base=Math.max(Date.now(),new Date(a.plus_until||0).getTime());a.plus_until=new Date(base+r.plus*864e5).toISOString();for(const id of PLUS_IDS)if(!a.owned.includes(id))a.owned.push(id)}
@@ -336,6 +337,7 @@ const Local={
     for(const kind of['daily','weekly','career']){const b=Local.bucket(kind);
       for(const k in p){if(!REPORT_KEYS.includes(k))continue;const v=Math.max(0,Math.min(500,+p[k]||0));b.v[k]=MAX_STATS.includes(k)?Math.max(b.v[k]||0,v):(b.v[k]||0)+Math.min(v,50)}
       if(p.games&&b.v.dl!==today){b.v.dl=today;b.v.days=(b.v.days||0)+1}}
+    if(p.games)a.played_day=localDayKey();
     a.games+=Math.min(1,+p.games||0);a.wins+=Math.min(1,+p.wins||0);Local.save()},
   async players(){const a=AW.profile;return[{id:a.id,username:a.username,tag:a.tag,clan_tag:a.clan_tag,wins:a.wins,games:a.games}].concat(lsGet(LP+'fake',[]))},
   async clans(){const a=AW.profile;return a.clan_tag?[{clan_tag:a.clan_tag,wins:a.wins,games:a.games,members:1}]:[]},
@@ -426,6 +428,7 @@ const Local={
   }
 };
 const DEFAULT_NEWS=[
+  {id:'d61',version:'v51',title:'Daily Streak: erst spielen, dann abholen',body:'Die Daily Streak zählt jetzt nur noch, wenn du an dem Tag wirklich eine Partie gespielt hast: Erst nach einem Spiel lässt sich die Tagesbelohnung abholen, und ohne Partie bleibt die Flamme stehen. Der Bildschirm ist neu gestaltet – große Flamme, Tageszahl, Wochenleiste mit Haken und die sieben Belohnungen. Das Hauptmenü ist neu sortiert: Daily Streak, Shop, Inventar, Erfolge, Freunde, Clan, Ranking.',created_at:'2026-12-08T20:00:00Z'},
   {id:'d60',version:'v50',title:'Daily Streak klarer und aufgeräumt',body:'Die Daily Streak ist aufgeräumt: eine große Flamme, eine klare Orange-Farbe und eine ruhige Wochen- und Belohnungsreihe statt vieler Kästen. Der Abholknopf ist größer und sitzt fest im Panel, heute und erledigte Tage sind auf einen Blick zu unterscheiden. Sonst bleibt alles wie gewohnt.',created_at:'2026-12-08T19:00:00Z'},
   {id:'d59',version:'v49',title:'Daily Streak: jeden Tag eine Flamme mehr',body:'Neu ist die Daily Streak mit eigenem Knopf im Hauptmenü: eine Flamme zeigt deine Serie, ein kleiner Punkt meldet sich, wenn die Belohnung für heute offen ist. Jeden Tag abholen – Tag 1 beginnt mit 20 Rubys, Tag 7 bringt 200 Rubys und 3 Tage AntWars +. Die Wochenleiste zeigt Mo bis So: erledigte Tage leuchten grün, heute pulsiert orange. Ein verpasster Tag setzt die Serie auf 1 zurück, bereits abgeholte Belohnungen bleiben. Die Serie zählt pro Kalendertag in deiner Zeitzone und wird pro Konto gespeichert. Die alte Serie bei den Quests ist komplett entfernt – sie lebt jetzt nur noch im Daily-Streak-Bereich.',created_at:'2026-12-08T18:00:00Z'},
   {id:'d58',version:'v48',title:'AntWars + jetzt ohne Werbung',body:'AntWars + schaltet ab jetzt auch die Werbung ab. Mit Plus siehst du weder die Werbefläche am rechten Rand noch die Leiste am Handy – das Spiel und alle Menüs nutzen den ganzen Bildschirm. Der Vorteil steht jetzt auch bei den Plus-Vorteilen im Shop. Sonst ist nichts neu.',created_at:'2026-12-08T17:00:00Z'},

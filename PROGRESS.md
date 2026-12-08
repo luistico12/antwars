@@ -336,3 +336,10 @@ Damit eine neue Sitzung nicht von vorn beginnt: erst diese Datei lesen, dann wei
     - Typo-Hierarchie: 52 px Serienzahl, 11 px Versal-Labels, 13 px Lauftext; Fokusring (`:focus-visible`) und Hover/Active/Disabled des CTAs ergänzt. Flammen-Icon in `js/icons.js` auf eine klare Flammenform getauscht (einzige Verwendung).
     - `js/streak.js` entschlackt: tote Felder (`next`), `.dl-hero`-Klasse und Konfetti-Pop entfernt, Kommentare auf Absicht reduziert, Wochen-/Belohnungslisten semantisch als `ol/li`.
     - `index.html` auf `v=50`; News v50 in `DEFAULT_NEWS` und `supabase/schema.sql`.
+
+50. Update v51 – Daily Streak nach Duolingo-Bildern, Menü-Reihenfolge, Abholen nur nach einer Partie (geprüft: `node --check` aller geänderten JS-Dateien; Browser 1440×900 und 390×844: neue Reihenfolge, unplayed-Sperre, `AW.report({games:1})` setzt `played_day` über die Server-Zeitzone, Claim danach erfolgreich, Claim ohne Partie serverseitig mit „Spiele zuerst eine Partie“ abgelehnt, Doppel-Claim abgelehnt, Badge nur bei offener Belohnung, EN-Texte, keine unerwarteten Konsolenfehler):
+    - Menü (`js/ui-boot.js`): Reihenfolge jetzt Daily Streak, Shop, Inventar, Erfolge, Freunde, Clan, Ranking; Admin und Einstellungen bleiben unten.
+    - Streak-UI (`js/streak.js`, `css/ui.css`): großer oranger Hero mit weißer Flamme und gelbem Kern (SVG, wie in den Bildern), 72-px-Tageszahl, Wochenleiste mit Haken, sieben Belohnungen und ein CTA; Sperr-Zustand „Heute noch keine Partie“ statt Abholknopf, Badge nur wenn abholbar. Weiterhin eine Akzentfarbe, keine Karten-in-Karten, Fokus-/Hover-/Active-Zustände.
+    - Regel (`js/backend.js`, DB): neues `profiles.played_day`; `report_stats` setzt den Tag aus der Zeitzone des Spielers, `claim_streak` verlangt `played_day = heute`, `protect_profile` schützt die Spalte, Gast-Fallback setzt `played_day` beim Spielstart und prüft vor dem Abholen.
+    - `supabase/schema.sql` + `supabase/migrations/20261208_streak_play_gate.sql`: Migration live eingespielt; News v51 in `DEFAULT_NEWS`, `schema.sql` und DB.
+    - `index.html` auf `v=51`; neue EN-Texte („Play a match to keep your streak.“ usw.).

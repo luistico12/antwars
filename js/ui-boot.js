@@ -11,10 +11,10 @@ function homeBuild(){
   const el=document.createElement('div');el.id='home';el.hidden=true;
   el.innerHTML=`<canvas id="homeBg" width="480" height="300"></canvas>
   <nav id="rail" aria-label="Menü">
-    <button type="button" data-s="achievements">${ico('trophy')}<span>${t('Erfolge')}</span></button>
     <button type="button" data-s="streak" id="railStreak">${ico('flame')}<span>${t('Daily Streak')}</span><i class="rail-badge" aria-hidden="true" hidden></i></button>
     <button type="button" data-s="shop">${ico('shop')}<span>${t('Shop')}</span></button>
     <button type="button" data-s="inventory">${ico('box')}<span>${t('Inventar')}</span></button>
+    <button type="button" data-s="achievements">${ico('trophy')}<span>${t('Erfolge')}</span></button>
     <button type="button" data-s="friends">${ico('heart')}<span>${t('Freunde')}</span></button>
     <button type="button" data-s="clan">${ico('users')}<span>${t('Clan')}</span></button>
     <button type="button" data-s="leaderboard">${ico('board')}<span>Ranking</span></button>

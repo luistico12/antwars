@@ -469,7 +469,7 @@ insert into public.quests(id,kind,stat,goal,reward) values
 on conflict (id) do update set kind=excluded.kind, stat=excluded.stat, goal=excluded.goal, reward=excluded.reward;
 create or replace function public.report_stats(p jsonb) returns void
 language plpgsql security definer set search_path=public as $$
-declare me public.profiles; st jsonb; kind text; k text; key text; v numeric; cur numeric; b jsonb; nowk text;
+declare me public.profiles; st jsonb; kind text; k text; key text; v numeric; cur numeric; b jsonb; nowk text; pd date;
         keys text[] := array['games','wins','found','allied','terr','score','built','conq','sunk','mins'];
 begin
   if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
@@ -494,8 +494,15 @@ begin
     end if;
     st := jsonb_set(coalesce(st,'{}'::jsonb), array[kind], b);
   end loop;
+  if coalesce((p->>'games')::int,0) > 0 then
+    begin
+      pd := (now() at time zone coalesce(nullif(btrim(p->>'tz'),''),'UTC'))::date;
+    exception when others then
+      pd := (now() at time zone 'UTC')::date;
+    end;
+  end if;
   perform set_config('app.rpc','1',true);
-  update public.profiles set stats = st,
+  update public.profiles set stats = st, played_day = coalesce(pd, played_day),
     games = games + least(1, greatest(0, coalesce((p->>'games')::int,0))),
     wins  = wins  + least(1, greatest(0, coalesce((p->>'wins')::int,0)))
   where id = auth.uid();
@@ -1511,6 +1518,8 @@ grant execute on function public.buy_item(text) to authenticated;
 
 alter table public.profiles add column if not exists streak_n int not null default 0;
 alter table public.profiles add column if not exists streak_day date;
+-- Tag der letzten Partie in der Zeitzone des Spielers (Voraussetzung fürs Abholen)
+alter table public.profiles add column if not exists played_day date;
 
 create or replace function public.protect_profile() returns trigger
 language plpgsql security definer set search_path=public as $$
@@ -1520,7 +1529,7 @@ begin
   new.username := old.username; new.tag := old.tag; new.quests := old.quests; new.stats := old.stats; new.is_admin := old.is_admin; new.id := old.id; new.created_at := old.created_at;
   new.clan_tag := old.clan_tag; new.clan_id := old.clan_id;
   new.plus_until := old.plus_until; new.plus_life := old.plus_life;
-  new.streak_n := old.streak_n; new.streak_day := old.streak_day;
+  new.streak_n := old.streak_n; new.streak_day := old.streak_day; new.played_day := old.played_day;
   if new.hat is not null and not ('hat:'||new.hat) = any(old.owned) then new.hat := old.hat; end if;
   if new.flag is not null and not ('flag:'||new.flag) = any(old.owned) then new.flag := old.flag; end if;
   if new.crown is not null and not ('crown:'||new.crown) = any(old.owned) then new.crown := old.crown; end if;
@@ -1551,6 +1560,7 @@ begin
   end;
   select * into me from public.profiles where id = auth.uid() for update;
   if me.id is null then raise exception 'Profil fehlt'; end if;
+  if me.played_day is distinct from tz then raise exception 'Spiele zuerst eine Partie'; end if;
   if me.streak_day = tz then raise exception 'Für heute schon abgeholt'; end if;
   n := case when me.streak_day = tz - 1 then coalesce(me.streak_n,0) + 1 else 1 end;
   rw := case ((n-1) % 7) when 0 then 20 when 1 then 30 when 2 then 45 when 3 then 60 when 4 then 80 when 5 then 110 else 200 end;
@@ -1594,3 +1604,8 @@ insert into public.news (version, title, body)
 select 'v50', 'Daily Streak klarer und aufgeräumt',
   'Die Daily Streak ist aufgeräumt: eine große Flamme, eine klare Orange-Farbe und eine ruhige Wochen- und Belohnungsreihe statt vieler Kästen. Der Abholknopf ist größer und sitzt fest im Panel, heute und erledigte Tage sind auf einen Blick zu unterscheiden. Sonst bleibt alles wie gewohnt.'
 where not exists (select 1 from public.news where version = 'v50');
+
+insert into public.news (version, title, body)
+select 'v51', 'Daily Streak: erst spielen, dann abholen',
+  'Die Daily Streak zählt jetzt nur noch, wenn du an dem Tag wirklich eine Partie gespielt hast: Erst nach einem Spiel lässt sich die Tagesbelohnung abholen, und ohne Partie bleibt die Flamme stehen. Der Bildschirm ist neu gestaltet – große Flamme, Tageszahl, Wochenleiste mit Haken und die sieben Belohnungen. Das Hauptmenü ist neu sortiert: Daily Streak, Shop, Inventar, Erfolge, Freunde, Clan, Ranking.'
+where not exists (select 1 from public.news where version = 'v51');

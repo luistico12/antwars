@@ -1,4 +1,4 @@
-/* ===== Daily Streak: Serie pro lokalem Kalendertag ===== */
+/* ===== Daily Streak: Serie pro lokalem Kalendertag, Abholen nur nach einer Partie ===== */
 
 /* Die Serie lebt weiter, solange der letzte Abholtag heute oder gestern ist.
    Erst nach einem ganzen Tag Pause beginnt sie wieder bei 1. */
@@ -7,8 +7,9 @@ function dlInfo(){
   const n=Math.max(0,+(p.streak_n||0)),last=String(p.streak_day||'').slice(0,10);
   const claimed=last===today;
   const alive=claimed||(!!last&&localDayAdd(last,1)===today);
+  const played=String(p.played_day||'').slice(0,10)===today;
   const at=claimed?Math.max(1,n):alive?n+1:1;
-  return{today,n:alive?n:0,last,alive,claimed,step:((at-1)%7)+1};
+  return{today,n:alive?n:0,last,alive,claimed,played,canClaim:played&&!claimed,step:((at-1)%7)+1};
 }
 /* Mo–So der laufenden Woche: erledigte Tage liegen zwischen letztem Abholtag
    und (letzter Abholtag − Serienlänge + 1). */
@@ -25,15 +26,17 @@ function dlWeek(info){
 function streakBadgeSync(){
   const b=document.getElementById('railStreak');if(!b)return;
   const i=dlInfo(),dot=b.querySelector('.rail-badge');
-  b.classList.toggle('ready',!i.claimed);
-  b.title=i.claimed?`${t('Daily Streak')} · ${t('Für heute abgeholt')}`:`${t('Daily Streak')} · ${t('Heute abholen')}`;
-  if(dot)dot.hidden=i.claimed;
+  b.classList.toggle('ready',i.canClaim);
+  b.title=i.claimed?`${t('Daily Streak')} · ${t('Für heute abgeholt')}`
+    :i.played?`${t('Daily Streak')} · ${t('Heute abholen')}`
+    :`${t('Daily Streak')} · ${t('Heute noch keine Partie')}`;
+  if(dot)dot.hidden=!i.canClaim;
 }
 /* Konfetti beim Abholen; bei „Bewegung reduzieren“ entfällt es */
 function dlConfetti(panel){
   if(!panel||reduceMotion())return;
   const wrap=document.createElement('div');wrap.className='dl-conf';wrap.setAttribute('aria-hidden','true');
-  const cols=['#ff9f1a','#ffd08a','#58cc02','#cfd8e6'];
+  const cols=['#ff9f1a','#ffd23f','#58cc02','#ffffff'];
   for(let i=0;i<20;i++){
     const s=document.createElement('i');
     s.style.left=(14+Math.random()*72)+'%';
@@ -46,6 +49,10 @@ function dlConfetti(panel){
   panel.appendChild(wrap);
   setTimeout(()=>wrap.remove(),1600);
 }
+const DL_ART=`<svg class="dl-art" viewBox="0 0 124 144" aria-hidden="true">
+  <path class="dl-art-out" d="M62 8c5 17 31 29 31 63a31 31 0 0 1-62 0c0-14 7-22 14-28 0 13 6 20 12 20 0-20-7-33 5-55z"/>
+  <path class="dl-art-in" d="M62 66c4 9 15 16 15 30a15 15 0 0 1-30 0c0-7 4-10 7-14 0 7 4 10 8 10 0-10-4-17 0-26z"/>
+</svg>`;
 
 S.streak=()=>{
   const p=AW.profile||{},info=dlInfo(),rw=streakReward(info.step);
@@ -56,20 +63,23 @@ S.streak=()=>{
     return `<li class="dl-rw ${done?'done':''} ${cur?'cur':''}" ${cur?'aria-current="step"':''}>
       <span>${t('Tag')} ${d}</span><b>+${r.rubys} ${ico('ruby')}</b>${r.plus?`<em>+${r.plus} ${t('Tage')} +</em>`:''}</li>`;
   }).join('');
-  const claim=info.claimed
-    ?`<div class="dl-done"><span class="dl-ok">${ico('check')}</span><div><b>${t('Für heute abgeholt')}</b><span>${t('Komm morgen wieder')}</span></div></div>`
-    :`<button class="dl-claim" data-dl-claim type="button"><i class="dl-claim-in"><span>${info.alive?t('Heute abholen'):t('Serie starten')}</span><b>+${rw.rubys} ${ico('ruby')}${rw.plus?` · +${rw.plus} ${t('Tage')} +`:''}</b></i></button>`;
-  const lead=info.claimed
-    ?t('Komm morgen wieder und halte die Serie am Laufen.')
+  const lead=info.claimed?t('Komm morgen wieder und halte die Serie am Laufen.')
+    :!info.played&&info.alive?t('Spiele eine Partie, um die Serie zu halten.')
+    :!info.played?t('Spiele eine Partie, um die Serie zu starten.')
     :info.alive?t('Hol dir deine Belohnung für heute.')
-    :t('Ein Tag Pause setzt die Serie auf 1 zurück.');
+    :t('Deine Serie startet mit dieser Belohnung.');
+  const action=info.claimed
+    ?`<div class="dl-done"><span class="dl-ok">${ico('check')}</span><div><b>${t('Für heute abgeholt')}</b><span>${t('Komm morgen wieder')}</span></div></div>`
+    :info.played
+    ?`<button class="dl-claim" data-dl-claim type="button"><i class="dl-claim-in"><span>${info.alive?t('Heute abholen'):t('Serie starten')}</span><b>+${rw.rubys} ${ico('ruby')}${rw.plus?` · +${rw.plus} ${t('Tage')} +`:''}</b></i></button>`
+    :`<div class="dl-lock"><span class="dl-locki">${ico('lock')}</span><div><b>${t('Heute noch keine Partie')}</b><span>${t('Spiele eine Partie, dann kannst du die Belohnung abholen.')}</span></div></div>`;
   return shell(t('Daily Streak'),{narrow:true,right:`<span class="qx-ruby">${ico('ruby')} ${num(p.rubys||0)}</span>`},`
   <div class="dl">
-    <header class="dl-top ${info.n?'':'zero'}">
-      <div class="dl-flame" aria-hidden="true">${ico('flame')}</div>
-      <div class="dl-count"><b>${num(info.n)}</b><span>${t('Tage in Folge')}</span></div>
-      <p class="dl-lead">${lead}</p>
+    <header class="dl-hero">
+      <div class="dl-herotext"><b>${num(info.n)}</b><span>${t('Tage in Folge')}</span></div>
+      ${DL_ART}
     </header>
+    <p class="dl-lead">${lead}</p>
     <section class="dl-sec">
       <div class="dl-sh"><h3>${t('Diese Woche')}</h3><span>${info.alive?`${t('Tag')} ${info.n}`:t('Neue Serie')}</span></div>
       <ol class="dl-days">${week}</ol>
@@ -79,7 +89,7 @@ S.streak=()=>{
       <ol class="dl-rws">${rewards}</ol>
     </section>
     <div class="dl-foot">
-      ${claim}
+      ${action}
       <p class="dl-note">${ico('info')} ${t('Jeden Tag abholen hält die Serie am Laufen. Ein verpasster Tag startet wieder bei 1.')}</p>
     </div>
   </div>`);

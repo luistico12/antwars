@@ -1488,24 +1488,23 @@ body.ingame #toasts{bottom:calc(min(44vh,320px) + 18px);left:10px}
 /* ===== v44: Plus-Rabatt, Kolonie-Raeume ===== */
 .shbuy s,.cosm-price s{opacity:.5;font-weight:600;margin-right:4px;text-decoration-thickness:1.5px}
 #dock .card .stepper b{font-variant-numeric:tabular-nums;min-width:20px;text-align:center}
-/* ===== v50: Daily Streak – Duolingo-Aufbau, eine Akzentfarbe ===== */
+/* ===== v51: Daily Streak – Duolingo-Hero, eine Akzentfarbe ===== */
 #railStreak{position:relative}
 .rail-badge{position:absolute;top:7px;right:9px;width:8px;height:8px;border-radius:50%;background:#ff9f1a;
   box-shadow:0 0 0 2px #0a0e16}
 #railStreak.ready .svg{color:#ffb020}
 .dl{--ac:#ff9f1a;--ink:#2a1600;--line:rgba(255,255,255,.09);--mut:#98a3b7;
   display:flex;flex-direction:column;position:relative;min-width:0}
-.dl-top{display:flex;align-items:center;gap:16px;padding:2px 2px 18px;flex-wrap:wrap}
-.dl-flame{flex:none;width:64px;height:64px;border-radius:16px;display:grid;place-items:center;
-  background:var(--ac);color:var(--ink)}
-.dl-flame .svg{width:36px;height:36px;stroke:var(--ink);fill:none;stroke-width:2.2}
-.dl-count{display:flex;flex-direction:column;line-height:1}
-.dl-count b{font:900 52px/.9 var(--ui);letter-spacing:-.03em;color:#fff}
-.dl-count span{font:800 11px/1.3 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-top:7px}
-.dl-lead{margin:0 0 0 auto;max-width:280px;text-align:right;color:#c6cfdd;font-size:13px;line-height:1.5}
-.dl-top.zero .dl-flame{background:rgba(255,255,255,.07);color:#8e9aae}
-.dl-top.zero .dl-flame .svg{stroke:#8e9aae}
-.dl-sec{border-top:1px solid var(--line);padding:16px 2px 18px}
+.dl-hero{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 24px;
+  border-radius:18px;background:var(--ac);overflow:hidden}
+.dl-herotext{display:flex;flex-direction:column;line-height:.95;color:var(--ink)}
+.dl-herotext b{font:900 72px/.9 var(--ui);letter-spacing:-.04em}
+.dl-herotext span{font:800 11.5px/1.4 var(--ui);letter-spacing:.12em;text-transform:uppercase;margin-top:8px;opacity:.78}
+.dl-art{width:142px;height:162px;flex:none;margin:-10px -10px -10px 0}
+.dl-art-out{fill:#fff}
+.dl-art-in{fill:#ffd23f}
+.dl-lead{margin:12px 2px 0;color:#c6cfdd;font-size:13px;line-height:1.5}
+.dl-sec{border-top:1px solid var(--line);margin-top:16px;padding:16px 2px 18px}
 .dl-sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
 .dl-sh h3{margin:0;font:800 11px/1 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:#cfd8e6}
 .dl-sh span{font-size:11.5px;color:var(--mut)}
@@ -1552,18 +1551,26 @@ body.ingame #toasts{bottom:calc(min(44vh,320px) + 18px);left:10px}
 .dl-ok .svg{width:20px;height:20px}
 .dl-done div{display:flex;flex-direction:column;gap:2px}
 .dl-done b{font-size:14px;color:#d9f5c6}.dl-done span{font-size:12px;color:var(--mut)}
+.dl-lock{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16)}
+.dl-locki{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+  background:rgba(255,255,255,.08);color:#c6cfdd}
+.dl-locki .svg{width:19px;height:19px}
+.dl-lock div{display:flex;flex-direction:column;gap:2px}
+.dl-lock b{font-size:13.5px;color:#e8eef8}
+.dl-lock div span{font-size:12px;color:var(--mut)}
 .dl-note{display:flex;align-items:flex-start;gap:7px;margin:0;font-size:11.5px;color:var(--mut);line-height:1.5}
 .dl-note .svg{width:15px;height:15px;flex:none;margin-top:1px}
 .dl-conf{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:24px;z-index:5}
-.dl-conf i{position:absolute;top:22%;width:8px;height:12px;border-radius:2px;
+.dl-conf i{position:absolute;top:18%;width:8px;height:12px;border-radius:2px;
   animation:dlFall 1.15s cubic-bezier(.2,.7,.3,1) forwards}
 @keyframes dlFall{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx),220px) rotate(var(--rot))}}
 @media (max-width:760px){
-  .dl-top{gap:12px;padding-bottom:14px}
-  .dl-flame{width:56px;height:56px;border-radius:14px}
-  .dl-flame .svg{width:30px;height:30px}
-  .dl-count b{font-size:42px}
-  .dl-lead{flex:1 0 100%;margin:2px 0 0;max-width:none;text-align:left}
+  .dl-hero{padding:14px 16px;gap:10px;border-radius:16px}
+  .dl-herotext b{font-size:48px}
+  .dl-herotext span{font-size:10px;letter-spacing:.1em}
+  .dl-art{width:98px;height:112px;margin:-6px -6px -6px 0}
+  .dl-lead{font-size:12.5px}
   .dl-days{gap:2px}
   .dl-day i{width:32px;height:32px}
   .dl-day i .svg{width:15px;height:15px}

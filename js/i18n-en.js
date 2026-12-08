@@ -470,3 +470,12 @@ Object.assign(EN,{
 "Jeden Tag abholen hält die Serie am Laufen. Ein verpasster Tag startet wieder bei 1.":"Claim every day to keep your streak alive. A missed day starts again at 1.",
 "Mo":"Mon","Di":"Tue","Mi":"Wed","Do":"Thu","Fr":"Fri","Sa":"Sat","So":"Sun"
 });
+
+/* v51: Daily Streak nur nach einer Partie */
+Object.assign(EN,{
+"Spiele eine Partie, um die Serie zu halten.":"Play a match to keep your streak.",
+"Spiele eine Partie, um die Serie zu starten.":"Play a match to start your streak.",
+"Deine Serie startet mit dieser Belohnung.":"Your streak starts with this reward.",
+"Heute noch keine Partie":"No match played today",
+"Spiele eine Partie, dann kannst du die Belohnung abholen.":"Play a match, then you can claim the reward."
+});
