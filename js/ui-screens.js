@@ -170,6 +170,13 @@ const tierLbl=tier=>t(TIERS[tier]||tier);
 const tierChip=i=>`<span class="tier t-${i.tier}">${i.plus?'<b>+</b> ':''}${esc(tierLbl(i.tier))}</span>`;
 const bestBand=i=>i.pop?`<span class="best">${ico('star')} ${t('Am beliebtesten')}</span>`:'';
 const TIER_FILTER=[['all','Alle'],['common','Gewöhnlich'],['rare','Selten'],['epic','Episch'],['legendary','Legendär'],['mythic','Mythisch'],['ultimate','Ultimativ']];
+/* Symbol und Ort im Spiel für die große Kosmetik-Vorschau */
+const COS_ICON={hat:'hat',crown:'crown',pattern:'gem',ship:'map',bskin:'box',tskin:'users',rskin:'link'};
+const COS_PLACE={hat:'Auf deinen Ameisen',crown:'Über deiner Hauptstadt',pattern:'Auf deinen Gebieten',ship:'Auf deinen Flößen',bskin:'An deinen Städten',tskin:'Auf deinen Handelswegen',rskin:'Auf deinen Wegen'};
+const cosIcon=i=>i.custom?'flag':(i.kind==='flag'?'globe':(COS_ICON[i.kind]||'star'));
+/* Guthaben in der Shop-Kopfzeile (Rubys, AntWars +) */
+const shopWallet=p=>{const pl=AW.plusActive,days=pl&&!p.plus_life&&p.plus_until?Math.max(0,Math.ceil((new Date(p.plus_until)-Date.now())/864e5))+'T':'';
+  return `<span class="shopwallet"><span class="wpill">${ico('ruby')}<b>${num(p.rubys||0)}</b></span><span class="wpill plus${pl?' on':''}" title="AntWars +">+<b>${pl?(p.plus_life?'∞':days):''}</b></span></span>`};
 UI.shopTab='hat';UI.shopTier='all';UI.flagQ='';
 /* Suchfeld für die Flaggen-Reiter: filtert die Karten per hidden, damit das Eingabefeld beim Tippen nicht neu gezeichnet wird */
 const isFlagTab=tab=>tab==='world'||tab==='ant';
@@ -189,7 +196,7 @@ function plusBanner(){
       <span>${ico('hat')} ${PLUS_IDS.length} ${t('exklusive Stücke')}</span><span>${ico('star')} + ${t('vor dem Namen')}</span><span>${ico('shop')} 20% ${t('Rabatt im Shop')}</span>
     </div></div>`;
 }
-/* Detailansicht einer Kosmetik (Bild 4+5) */
+/* Detailansicht einer Kosmetik: große In-Game-Vorschau an ihrem Platz im Spiel */
 function cosModal(id){
   const i=SHOP_BY_ID[id];if(!i)return;
   const p=AW.profile||{},own=ownsItem(p,i.id),eq=cosEq(i,p),plusT=AW.plusActive,miss=Math.max(0,itemPrice(i)-(p.rubys||0));
@@ -202,29 +209,35 @@ function cosModal(id){
   else foot=`<button class="shbuy big t-${i.tier}" data-buy="${i.id}" type="button">${priceTag(i)} · ${t('Kaufen')}</button>`;
   const old=document.getElementById('cosM');if(old)old.remove();
   const isShip=i.kind==='ship',vk=isShip?(UI.cosVarKind||'ship'):i.kind;
-  const pvHtml=isShip?`<span data-cos="${vk}:${i.key}"></span>`:cosPv(i);
+  const place=i.kind==='flag'?(i.custom?'Auf deiner Kolonie':'An deiner Hauptstadt'):(COS_PLACE[i.kind]||'Im Spiel');
   const el=document.createElement('div');el.id='cosM';el.className='cosm';
   el.innerHTML=`<div class="cosm-box t-${i.tier}">
-    <div class="cosm-h"><button class="ibtn" data-cmx type="button" aria-label="${t('Schließen')}">${ico('close')}</button><b>${esc(i.name)}</b></div>
+    <div class="cosm-h"><span class="kic">${ico(cosIcon(i))}</span><b>${esc(i.name)}</b><span class="sp"></span><button class="ibtn" data-cmx type="button" aria-label="${t('Schließen')}">${ico('close')}</button></div>
     <div class="cosm-body">
-      <div class="cosm-pv">${pvHtml}</div>
-      ${isShip?`<div class="cosm-vars" id="cosmVar">${SHIP_VARS.map(([k,n])=>`<button type="button" data-var="${k}" class="${vk===k?'on':''}">${t(n)}</button>`).join('')}</div>
-        <div class="mini cosm-inc">${ico('check')} ${t('Alles inklusive')} – ${t('gilt für Boot, Kriegs- und Handelsschiff')}</div>`:''}
+      <div class="cosm-pv" data-scene></div>
       <aside class="cosm-side">
-        <div class="cosm-badges">${tierChip(i)}${i.pop?`<span class="best small">${ico('star')} ${t('Am beliebtesten')}</span>`:''}</div>
-        <div class="lbl">${t('In dieser Art')}</div>
-        <div class="cosm-mini">${sib.map(x=>`<span class="mnm" title="${esc(x.name)}">${cosPv(x)}</span>`).join('')}</div>
-        <div class="cosm-price">${i.plus?`<b>AntWars +</b>`:priceTag(i)}</div>
+        <div class="cosm-top"><span class="cosm-thumb" data-thumb>${isShip?`<span data-cos="${vk}:${i.key}"></span>`:cosPv(i)}</span>
+          <div class="cosm-badges">${tierChip(i)}${i.pop?`<span class="best small">${ico('star')} ${t('Am beliebtesten')}</span>`:''}<span class="cosm-loc">${ico(cosIcon(i))} ${t(place)}</span></div></div>
+        <div class="cosm-incrow"><span class="lbl">${t('In diesem Stil')}</span>${isShip?`<span class="incl">${ico('check')} ${t('Alles inklusive')}</span>`:`<span class="incl">${ico('eye')} ${t('Im Spiel sichtbar')}</span>`}</div>
+        ${isShip?`<div class="cosm-vars" id="cosmVar">${SHIP_VARS.map(([k,n])=>`<button type="button" data-var="${k}" class="${vk===k?'on':''}">${t(n)}</button>`).join('')}</div>
+          <div class="mini">${t('Gilt für Boot, Kriegs- und Handelsschiff')}</div>`:''}
+        ${sib.length?`<div class="lbl">${t('In dieser Art')}</div><div class="cosm-mini">${sib.map(x=>`<span class="mnm" title="${esc(x.name)}">${cosPv(x)}</span>`).join('')}</div>`:''}
+        <div class="cosm-foot">
+          <div class="cosm-price">${i.plus?`<b>AntWars +</b>`:priceTag(i)}</div>
+          ${foot}
+        </div>
       </aside>
-    </div>
-    <div class="cosm-f">${foot}</div></div>`;
+    </div></div>`;
   document.body.appendChild(el);
+  const scene=el.querySelector('[data-scene]');scene.appendChild(cosScene(i.kind,i.key,vk));
   cosBind(el);
   el.addEventListener('click',e=>{
     if(e.target===el||e.target.closest('[data-cmx]')){el.remove();return}
     const vr=e.target.closest('[data-var]');
     if(vr){UI.cosVarKind=vr.dataset.var;el.querySelectorAll('[data-var]').forEach(b=>b.classList.toggle('on',b.dataset.var===UI.cosVarKind));
-      const vl=el.querySelector('.cosm-pv');vl.innerHTML=`<span data-cos="${UI.cosVarKind}:${i.key}"></span>`;cosBind(el);return}
+      scene.innerHTML='';scene.appendChild(cosScene('ship',i.key,UI.cosVarKind));
+      const th=el.querySelector('[data-thumb]');if(th){th.innerHTML='';th.appendChild(cosPreview(UI.cosVarKind,i.key))}
+      return}
     const pl=e.target.closest('[data-plus]');
     if(pl){el.remove();UI.shopTab='plus';UI.shopTier='all';openScreen('shop',undefined,false);return}
     if(e.target.closest('[data-goship]')){el.remove();UI.shopTab='ship';UI.shopTier='all';openScreen('shop',undefined,false);return}
@@ -237,8 +250,10 @@ function cosModal(id){
   });
 }
 S.shop=()=>{
-  const p=AW.profile||{owned:[]},tab=UI.shopTab,tf=UI.shopTier;
-  const items=SHOP.filter(i=>cosFilter(tab,i)).filter(i=>tf==='all'||i.tier===tf);
+  const p=AW.profile||{owned:[]},tab=UI.shopTab,tf=UI.shopTier,isPlus=tab==='plus';
+  /* „Ultimativ“ zeigt auch die Stücke, die es nur mit AntWars + gibt */
+  const inTab=i=>cosFilter(tab,i)||(tf==='ultimate'&&i.plus&&i.kind===tab);
+  const items=SHOP.filter(inTab).filter(i=>tf==='all'||i.tier===tf);
   const card=i=>{
     const own=ownsItem(p,i.id),eq=cosEq(i,p);
     let act;
@@ -247,17 +262,19 @@ S.shop=()=>{
     else if(i.shipOf)act=`<button class="shbuy" disabled type="button">${t('Im Schiff enthalten')}</button>`;
     else act=`<button class="shbuy t-${i.tier}" data-buy="${i.id}" type="button">${priceTag(i)}</button>`;
     return `<div class="shcard t-${i.tier} ${eq?'eq':''} ${i.plus?'pc':''}" data-card="${i.id}" data-q="${esc((i.name+' '+i.key).toLowerCase())}">${bestBand(i)}
-      <div class="shpv" data-open="${i.id}">${cosPv(i)}</div>${tierChip(i)}<b class="shnm">${esc(i.name)}</b>${act}</div>`;
+      <div class="shpv" data-open="${i.id}">${cosPv(i)}</div>${tierChip(i)}<b class="shnm" data-open="${i.id}">${esc(i.name)}</b>${act}</div>`;
   };
-  return shell(t('Shop'),{right:`<span class="row" style="gap:6px"><span class="ruby pill3">${ico('ruby')} ${num(p.rubys||0)}</span><span class="pill3 ${AW.plusActive?'on':''}">+</span></span>`},
-   `<div class="pills seg" id="shopMode"><button data-mode="cos" class="${tab==='plus'?'':'on'}" type="button">${ico('star')} ${t('Kosmetik')}</button><button data-mode="plus" class="${tab==='plus'?'on':''}" type="button"><b>+</b> AntWars +</button></div>
-    ${tab==='plus'?plusBanner():`<div class="shoptabs" id="shopT">${COS_TABS.map(([k,n,ic])=>`<button data-k="${k}" class="${tab===k?'on':''}" type="button">${ico(ic)} ${t(n)}</button>`).join('')}</div>
-    <div class="pills tierfilter" id="shopF">${TIER_FILTER.map(([k,n])=>`<button data-t="${k}" class="${tf===k?'on':''} t-${k}" type="button">${t(n)}</button>`).join('')}</div>`}
-    ${needLogin()?`<div class="msg">${t('Melde dich an, um zu spielen')}</div>`:''}
-    ${REMOTE&&AW.loggedIn?`<div class="panel redeembox"><div class="lbl">${ico('enter')} ${t('Einlöse-Code')}</div><div class="row" style="margin-top:6px"><input class="inp" id="rdCode" maxlength="32" placeholder="${t('Code eingeben')}" style="flex:1;min-width:140px" autocomplete="off" spellcheck="false"><button class="btn pri" id="rdGo" type="button">${t('Einlösen')}</button></div><div id="rdMsg"></div></div>`:''}
+  const modeSeg=`<div class="shseg" id="shopMode"><button data-mode="cos" class="${isPlus?'':'on'}" type="button">${ico('star')} ${t('Kosmetik')}</button><button data-mode="plus" class="${isPlus?'on':''}" type="button"><b>+</b> AntWars +</button></div>`;
+  const redeem=REMOTE&&AW.loggedIn?`<div class="panel redeembox"><div class="lbl">${ico('enter')} ${t('Einlöse-Code')}</div><div class="row" style="margin-top:6px"><input class="inp" id="rdCode" maxlength="32" placeholder="${t('Code eingeben')}" style="flex:1;min-width:140px" autocomplete="off" spellcheck="false"><button class="btn pri" id="rdGo" type="button">${t('Einlösen')}</button></div><div id="rdMsg"></div></div>`:'';
+  return shell(t('Shop'),{center:modeSeg,right:shopWallet(p)},
+   `${isPlus?plusBanner():`
+    <div class="shopcats" id="shopT">${COS_TABS.map(([k,n,ic])=>`<button data-k="${k}" class="${tab===k?'on':''}" type="button">${ico(ic)} ${t(n)}</button>`).join('')}</div>
+    <div class="tierfilter" id="shopF">${TIER_FILTER.map(([k,n])=>`<button data-t="${k}" class="tchip t-${k}${tf===k?' on':''}" type="button"><i></i>${t(n)}</button>`).join('')}</div>
     ${flagSearchBox(tab)}
     <div class="shgrid">${items.map(card).join('')}</div>
-    <div class="mini" style="margin-top:12px">${ico('info')} ${t('Eine Schiffs-Kosmetik gilt für Boot, Kriegsschiff und Handelsschiff zusammen.')}</div>`);
+    <div class="mini shopnote">${ico('info')} ${t('Eine Schiffs-Kosmetik gilt für Boot, Kriegsschiff und Handelsschiff zusammen.')}</div>`}
+    ${needLogin()?`<div class="msg">${t('Melde dich an, um zu spielen')}</div>`:''}
+    ${redeem}`);
 };
 S.shop.bind=p=>{
   p.querySelectorAll('#shopMode [data-mode]').forEach(b=>b.onclick=()=>{UI.shopTab=b.dataset.mode==='plus'?'plus':'hat';UI.shopTier='all';render()});
@@ -289,7 +306,7 @@ S.inventory=()=>{
   const more=SHOP.filter(i=>!i.plus&&!(p.owned||[]).includes(i.id)).length;
   const card=i=>{const eq=cosEq(i,p);
     return `<div class="shcard t-${i.tier} ${eq?'eq':''} ${i.plus?'pc':''}" data-card="${i.id}" data-q="${esc((i.name+' '+i.key).toLowerCase())}">
-      <div class="shpv" data-open="${i.id}">${cosPv(i)}</div>${tierChip(i)}<b class="shnm">${esc(i.name)}</b>
+      <div class="shpv" data-open="${i.id}">${cosPv(i)}</div>${tierChip(i)}<b class="shnm" data-open="${i.id}">${esc(i.name)}</b>
       <button class="shbuy equ ${eq?'on':''}" data-eq="${i.id}" type="button">${eq?t('Ablegen'):t('Ausrüsten')}</button></div>`};
   const moreCard=plusM?'':`<div class="shcard more" data-go="shop" role="button" tabindex="0">
     <div class="morestack"><span>${ico('hat')}</span><span>${ico('crown')}</span><span>${ico('gem')}</span></div>

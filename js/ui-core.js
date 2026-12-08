@@ -36,9 +36,9 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- Screen-Manager ---------- */
-function shell(title,{sub='',right='',back=true,narrow=false}={},body='',foot=''){
+function shell(title,{sub='',right='',back=true,narrow=false,center=''}={},body='',foot=''){
   $('#scrP').className=narrow?'narrow':'';
-  return `<div class="sh">${back?`<button class="ibtn" data-back type="button" aria-label="${t('Zurück')}">${ico('back')}</button>`:''}<div><h2>${title}</h2>${sub?`<div class="sub">${sub}</div>`:''}</div><div class="sp"></div>${right}</div><div class="sb">${body}</div>${foot?`<div class="sf">${foot}</div>`:''}`;
+  return `<div class="sh">${back?`<button class="ibtn" data-back type="button" aria-label="${t('Zurück')}">${ico('back')}</button>`:''}<div><h2>${title}</h2>${sub?`<div class="sub">${sub}</div>`:''}</div><div class="sp"></div>${center?`<div class="shc">${center}</div>`:''}${right}</div><div class="sb">${body}</div>${foot?`<div class="sf">${foot}</div>`:''}`;
 }
 function openScreen(name,arg,push=true){
   if(!S[name])return;
