@@ -193,7 +193,7 @@ function plusBanner(){
     <div class="plushead"><span class="pluslogo">+</span><div class="plustx"><b>AntWars +</b><small>${plusTxt()}</small></div><span class="sp"></span>
       ${AW.plusActive?'':`<button class="btn pri" id="plusBuy" type="button">${ico('plus')} ${PLUS_COST} ${ico('ruby')}</button>`}</div>
     <div class="plusperks">
-      <span>${ico('hat')} ${PLUS_IDS.length} ${t('exklusive Stücke')}</span><span>${ico('star')} + ${t('vor dem Namen')}</span><span>${ico('shop')} 20% ${t('Rabatt im Shop')}</span>
+      <span>${ico('hat')} ${PLUS_IDS.length} ${t('exklusive Stücke')}</span><span>${ico('star')} + ${t('vor dem Namen')}</span><span>${ico('shop')} 20% ${t('Rabatt im Shop')}</span><span>${ico('eye')} ${t('Werbefrei')}</span>
     </div></div>`;
 }
 /* Detailansicht einer Kosmetik: große In-Game-Vorschau an ihrem Platz im Spiel */

@@ -315,3 +315,9 @@ Damit eine neue Sitzung nicht von vorn beginnt: erst diese Datei lesen, dann wei
     - Große In-Game-Vorschau für alle Kosmetik-Arten (`js/cosmetics.js`, `cosScene`): eigene 2×-Szene je Art – Schiffe auf See mit Küste und zweitem Schiff, Hut auf einer Ameise im Hügel, Krone über der Hauptstadt, Muster auf eigenem Gebiet mit Grenze, Gebäude/Händler/Wege auf der Karte, Weltflagge an der Stadt und Ameisenflagge auf dem Koloniehügel. Szenen zeichnen nach, sobald SVGs/Flaggen geladen sind.
     - Detailansicht (`css/ui.css`): große Szene links, rechts Vorschaukachel, Stufe, Ort, „In diesem Stil“, Varianten (bei Schiffen), Stücke derselben Art und Preis/Abholen unten; auf dem Handy untereinander. `.best` bleibt jetzt im Panel.
     - `index.html` Versionsparameter auf `v=47`; News v47 in `DEFAULT_NEWS` und `supabase/schema.sql`.
+
+47. Update v48 – AntWars + ohne Werbung (geprüft: `node --check js/*.js`, Browser 1440×900 und 390×844: ohne Plus bleibt die Werbefläche sichtbar, mit Plus verschwindet sie, `--adw`/`--adh` gehen auf 0 px, Body-Innenabstand fällt von 188 px auf 12 px, keine Konsolenfehler):
+    - `js/ui-core.js`: `adsUpdate()` setzt `body.noads`, versteckt `#adrail` und leert die Werbefläche; läuft bei jedem `AW`-Update, also sofort nach dem Plus-Kauf und beim Laden des Kontos.
+    - `css/ui.css`: `body.noads` setzt `--adw`/`--adh` auf 0 und entfernt die Werbefläche, Top-Leiste und Menüs rücken wieder an den Rand.
+    - `js/ui-screens.js` / `js/i18n-en.js`: „Werbefrei“ als vierter Plus-Vorteil im Shop.
+    - `index.html` auf `v=48`, News v48 in `DEFAULT_NEWS` und `supabase/schema.sql`.

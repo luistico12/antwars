@@ -256,6 +256,7 @@ Object.assign(EN,{
 "Weltkarte": "World map",
 "Werbefläche": "Ad space",
 "Werbung": "Advertising",
+"Werbefrei": "Ad-free",
 "Wir nutzen notwendige Speicher für Anmeldung und Spielbetrieb. Mit deiner Einwilligung speichern wir außerdem Einstellungen und Spielstand lokal sowie Werbung an. Du kannst das jederzeit ändern.": "We use necessary storage for sign-in and gameplay. With your consent we also store settings and progress locally and show ads. You can change this at any time.",
 "Wirklich löschen?": "Really delete?",
 "Wähle Termiten, Blattschneider oder Bodenameisen und klicke ein passendes Gebiet auf der Karte.": "Pick termites, leafcutters or ground ants and click a matching territory on the map.",

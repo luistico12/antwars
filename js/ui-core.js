@@ -112,11 +112,19 @@ function potdRender(){
 }
 async function potdRefresh(){try{UI.potd=await AW.potd()}catch(e){UI.potd=null}potdRender()}
 document.getElementById('logo').addEventListener('click',()=>{if(!started)homeShow&&homeShow()});
-AW.on(()=>{renderHeader();if(SCR.cur&&!$('#scr').hidden&&!UI.noRerender)render()});
+AW.on(()=>{adsUpdate();renderHeader();if(SCR.cur&&!$('#scr').hidden&&!UI.noRerender)render()});
 
 /* ---------- Werbefläche (rechts / mobil unten) – wird nie vom UI überlagert ---------- */
+/* AntWars + schaltet die Werbefläche komplett ab (kein Platz, kein Bild) */
+function adsUpdate(){
+  const free=typeof AW!=='undefined'&&AW.plusActive;
+  document.body.classList.toggle('noads',!!free);
+  const rail=$('#adrail');if(rail)rail.hidden=!!free;
+}
 function adRender(){
-  const el=$('#adSlot');
+  adsUpdate();
+  const el=$('#adSlot');if(!el)return;
+  if(!!(typeof AW!=='undefined'&&AW.plusActive)){el.innerHTML='';return}
   if(CONSENT.ads){
     /* Kein Inline-Handler (die Content-Security-Policy verbietet ihn): Fehler-Fallback per Eigenschaft */
     el.innerHTML='<img src="img/ad.png" alt="Werbung">';

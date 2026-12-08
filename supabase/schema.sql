@@ -1580,3 +1580,8 @@ insert into public.news (version, title, body)
 select 'v47', 'Shop und Menüs im neuen Bild-Stil',
   'Der Shop sieht jetzt aus wie in der Vorlage: eine mittige, durchscheinende Glasfläche über der unscharfen Karte, oben Zurück-Pfeil, Titel, der Umschalter Kosmetik / AntWars + und dein Guthaben. Darunter liegen die Reiter für Hüte, Kronen, Muster, Schiffe, Gebäude, Händler, Wege und Flaggen, darunter die Stufen als Chips mit Farbpunkt. Die Karten haben kräftigere Stufenfarben, ein größeres Vorschaufenster und den Preis als farbige Taste; „Am beliebtesten“ sitzt als grünes Band auf der Karte. Alle Kosmetik-Arten zeigen beim Öffnen eine große Spielszene: Schiffe auf See mit Küste, Hüte auf einer Ameise im Hügel, Kronen über der Hauptstadt, Muster auf eigenem Gebiet mit Grenze, Gebäude an der Stadt, Händler und Wege auf der Straße sowie Flaggen an Stadt und Kolonie. Bei Schiffen schaltest du zwischen Boot, Kriegsschiff und Handelsschiff um, die Szene wechselt mit. Alle Menüflächen sind jetzt mittig zentriert und stärker durchsichtig, das Hauptmenü steht ebenfalls in der Mitte.'
 where not exists (select 1 from public.news where version = 'v47');
+
+insert into public.news (version, title, body)
+select 'v48', 'AntWars + jetzt ohne Werbung',
+  'AntWars + schaltet ab jetzt auch die Werbung ab. Mit Plus siehst du weder die Werbefläche am rechten Rand noch die Leiste am Handy – das Spiel und alle Menüs nutzen den ganzen Bildschirm. Der Vorteil steht jetzt auch bei den Plus-Vorteilen im Shop. Sonst ist nichts neu.'
+where not exists (select 1 from public.news where version = 'v48');

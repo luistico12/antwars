@@ -1520,6 +1520,12 @@ body.ingame #toasts{bottom:calc(min(44vh,320px) + 18px);left:10px}
   .st-day b{font-size:10.5px}
 }
 
+/* ===== AntWars +: keine Werbung ===== */
+body.noads{--adw:0px;--adh:0px}
+body.noads #adrail{display:none!important}
+body.noads #top{right:0}
+body.noads #scr{padding-right:16px}
+
 /* ===== v45: Menüs mittig, transparente Panels, Shop im Bild-Stil ===== */
 /* Alle Screens schweben mittig über dem unscharfen Hintergrund wie in der Vorlage */
 #scr{align-items:center;justify-content:center;padding:16px calc(var(--adw) + 16px) 16px 16px;
