@@ -329,3 +329,10 @@ Damit eine neue Sitzung nicht von vorn beginnt: erst diese Datei lesen, dann wei
     - Altes Quest-Streak komplett entfernt: Karte, Zähler-Pille, Claim-Handler, `streakNow`, `.st-*`/`.qx-streak`-Styles und die zugehörigen EN-Keys; Profil zeigt jetzt „Tage in Folge“ aus der Daily Streak.
     - `supabase/schema.sql` + `supabase/migrations/20261208_daily_streak.sql`: `claim_streak(p_tz text)` (ungültige Zeitzone → UTC), `report_stats` ohne `stats.streak`, News v49; Migration live eingespielt und per SQL geprüft (Signatur `p_tz text`, `report_stats` ohne „streak“, News v49 vorhanden).
     - i18n: alle neuen Texte in `js/i18n-en.js` (u. a. „Claim today“, „Start streak“, „day streak“, Wochentage); alte Streak-Keys gelöscht.
+
+49. Update v50 – Daily Streak nach `/unslop-ui`, `/unslop-code`, `/web-game-architecture` aufgeräumt (geprüft: `node --check js/streak.js js/icons.js`, Browser 1440×900 und 390×844: unclaimed/claimed, Claim über die echte RPC, EN-Umschaltung, Konsole leer; keine `pageerror`):
+    - Referenz: Duolingo-Streak-Seite (eine Spalte, eine Aktion) im bestehenden AntWars-Glas. Eine Akzentfarbe (Orange `#ff9f1a`) plus Dunkelink für Flächen und Text; Grün nur als Erfolgszustand.
+    - Karten-Inflation aufgelöst: Hero, Woche und Belohnungen sind Abschnitte mit Haarlinien statt drei verschachtelter Glasboxen. Gradienten, Glow-Ring, Pulse-, Bob- und Pop-Animationen entfernt; Schatten nur noch als 3D-Unterkante des Abholknopfs. Rundungen auf 14 px (Controls), 16 px (Flamme) und Kreise reduziert.
+    - Typo-Hierarchie: 52 px Serienzahl, 11 px Versal-Labels, 13 px Lauftext; Fokusring (`:focus-visible`) und Hover/Active/Disabled des CTAs ergänzt. Flammen-Icon in `js/icons.js` auf eine klare Flammenform getauscht (einzige Verwendung).
+    - `js/streak.js` entschlackt: tote Felder (`next`), `.dl-hero`-Klasse und Konfetti-Pop entfernt, Kommentare auf Absicht reduziert, Wochen-/Belohnungslisten semantisch als `ol/li`.
+    - `index.html` auf `v=50`; News v50 in `DEFAULT_NEWS` und `supabase/schema.sql`.

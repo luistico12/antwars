@@ -1589,3 +1589,8 @@ insert into public.news (version, title, body)
 select 'v49', 'Daily Streak: jeden Tag eine Flamme mehr',
   'Neu ist die Daily Streak mit eigenem Knopf im Hauptmenü: eine Flamme zeigt deine Serie, ein kleiner Punkt meldet sich, wenn die Belohnung für heute offen ist. Jeden Tag abholen – Tag 1 beginnt mit 20 Rubys, Tag 7 bringt 200 Rubys und 3 Tage AntWars +. Die Wochenleiste zeigt Mo bis So: erledigte Tage leuchten grün, heute pulsiert orange. Ein verpasster Tag setzt die Serie auf 1 zurück, bereits abgeholte Belohnungen bleiben. Die Serie zählt pro Kalendertag in deiner Zeitzone und wird pro Konto gespeichert. Die alte Serie bei den Quests ist komplett entfernt – sie lebt jetzt nur noch im Daily-Streak-Bereich.'
 where not exists (select 1 from public.news where version = 'v49');
+
+insert into public.news (version, title, body)
+select 'v50', 'Daily Streak klarer und aufgeräumt',
+  'Die Daily Streak ist aufgeräumt: eine große Flamme, eine klare Orange-Farbe und eine ruhige Wochen- und Belohnungsreihe statt vieler Kästen. Der Abholknopf ist größer und sitzt fest im Panel, heute und erledigte Tage sind auf einen Blick zu unterscheiden. Sonst bleibt alles wie gewohnt.'
+where not exists (select 1 from public.news where version = 'v50');
