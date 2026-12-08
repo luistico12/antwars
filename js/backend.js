@@ -25,7 +25,7 @@ const TIER_ORDER=['common','rare','epic','legendary','mythic'];
 const PLUS_COST=900,PLUS_DAYS=30;
 /* AntWars + gibt 20 % Rabatt auf alle normalen Kosmetikstücke */
 const PLUS_OFF=0.2;
-/* Tages-Serie: der siebte Tag schenkt 200 Rubys und 3 Tage AntWars + – die höchste Belohnung */
+/* Daily Streak: der siebte Tag schenkt 200 Rubys und 3 Tage AntWars + – die höchste Belohnung */
 const STREAK_LADDER=[{rubys:20},{rubys:30},{rubys:45},{rubys:60},{rubys:80},{rubys:110},{rubys:200,plus:3}];
 const streakReward=n=>{const i=(Math.max(1,n|0)-1)%7,s=STREAK_LADDER[i];return{rubys:s.rubys,plus:s.plus||0,day:i+1}};
 const cosRows=(rows,kind)=>rows.map(([id,n,p])=>({id:kind+':'+id,kind,key:id,name:n,price:p||0,plus:!p}));
@@ -117,6 +117,10 @@ for(const[key,cat,title,desc,sub,ic,stat,goals,rew]of CAREER)goals.forEach((g,i)
 const MAX_STATS=['terr','score'];
 const REPORT_KEYS=['games','wins','found','allied','terr','score','built','conq','sunk','mins'];
 const dayKey=()=>new Date().toISOString().slice(0,10);
+/* Kalendertag in der Zeitzone des Spielers (nicht UTC): Serie zählt pro lokalem Tag */
+const localDayKey=(d=new Date())=>{const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+const localDayAdd=(key,n)=>{const[a,b,c]=String(key).split('-').map(Number);const d=new Date(a,b-1,c,12);d.setDate(d.getDate()+n);return localDayKey(d)};
+const tzName=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return'UTC'}};
 const weekKey=()=>{const d=new Date(Date.UTC(...(()=>{const n=new Date();return[n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()]})()));const day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);const y=d.getUTCFullYear();return y+'-W'+Math.ceil(((d-Date.UTC(y,0,1))/864e5+1)/7)};
 const periodKey=k=>k==='daily'?dayKey():k==='weekly'?weekKey():'c';
 
@@ -214,7 +218,7 @@ const Remote={
     if(Object.keys(p).length){const{error}=await AW.sb.from('profiles').update(p).eq('id',AW.user.id);if(error)throw new Error('Speichern nicht möglich')}
     await Remote.loadProfile()},
   async buy(id){if(SHOP_BY_ID[id]&&SHOP_BY_ID[id].plus)throw new Error('Nur mit AntWars + erhältlich');if(SHOP_BY_ID[id]&&SHOP_BY_ID[id].shipOf)throw new Error('Wird mit dem passenden Schiff freigeschaltet');const{error}=await AW.sb.rpc('buy_item',{item:id});if(error)throw new Error(error.message);await Remote.loadProfile()},
-  async claimStreak(){const{data,error}=await AW.sb.rpc('claim_streak');if(error)throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message);await Remote.loadProfile();return data||{}},
+  async claimStreak(){const{data,error}=await AW.sb.rpc('claim_streak',{p_tz:tzName()});if(error)throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message);await Remote.loadProfile();return data||{}},
   async buyPlus(){const{error}=await AW.sb.rpc('buy_plus');if(error)throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message);await Remote.loadProfile()},
   async redeem(code){const{data,error}=await AW.sb.rpc('redeem_code',{c:String(code||'').trim()});if(error){console.warn('redeem_code:',error.message);throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message)}if(typeof data==='string'&&data.startsWith('err:'))throw new Error(data.slice(4));await Remote.loadProfile();return data},
   async adminCodes(){const{data,error}=await AW.sb.rpc('admin_codes');if(error)throw new Error(/function|schema/i.test(error.message)?'Server noch nicht aktualisiert':'Keine Berechtigung');return data||[]},
@@ -305,10 +309,10 @@ const Local={
     for(const k of['crown','pattern','bskin','tskin','rskin'])if(k in p){if(p[k]&&!ownsItem(a,k+':'+p[k]))throw new Error('Nicht freigeschaltet');a[k]=p[k]}
     lsSet('ak_name',a.username);Local.save()},
   async buy(id){const it=SHOP_BY_ID[id],a=AW.profile;if(!it)throw new Error('Unbekannt');if(it.plus)throw new Error('Nur mit AntWars + erhältlich');if(it.shipOf)throw new Error('Wird mit dem passenden Schiff freigeschaltet');if(a.owned.includes(id))throw new Error('Schon gekauft');const pr=itemPrice(it);if(a.rubys<pr)throw new Error('Nicht genug Rubys');a.rubys-=pr;a.owned.push(id);Local.save()},
-  /* Tages-Serie abholen: einmal pro Tag, siebter Tag = 3 Tage AntWars + */
-  async claimStreak(){const a=AW.profile,today=dayKey(),y=new Date(Date.now()-864e5).toISOString().slice(0,10);
-    if(a.streak_day===today)throw new Error('Für heute schon abgeholt');
-    a.streak_n=(a.streak_day===y?(a.streak_n||0)+1:1);a.streak_day=today;
+  /* Daily Streak abholen: einmal pro lokalem Kalendertag, siebter Tag = 3 Tage AntWars + */
+  async claimStreak(){const a=AW.profile,today=localDayKey(),y=localDayAdd(today,-1),last=String(a.streak_day||'').slice(0,10);
+    if(last===today)throw new Error('Für heute schon abgeholt');
+    a.streak_n=(last===y?(a.streak_n||0)+1:1);a.streak_day=today;
     const r=streakReward(a.streak_n);a.rubys=(a.rubys||0)+r.rubys;
     if(r.plus){const base=Math.max(Date.now(),new Date(a.plus_until||0).getTime());a.plus_until=new Date(base+r.plus*864e5).toISOString();for(const id of PLUS_IDS)if(!a.owned.includes(id))a.owned.push(id)}
     Local.save();return{n:a.streak_n,rubys:r.rubys,plus_days:r.plus}},
@@ -332,8 +336,6 @@ const Local={
     for(const kind of['daily','weekly','career']){const b=Local.bucket(kind);
       for(const k in p){if(!REPORT_KEYS.includes(k))continue;const v=Math.max(0,Math.min(500,+p[k]||0));b.v[k]=MAX_STATS.includes(k)?Math.max(b.v[k]||0,v):(b.v[k]||0)+Math.min(v,50)}
       if(p.games&&b.v.dl!==today){b.v.dl=today;b.v.days=(b.v.days||0)+1}}
-    if(p.games){const st=a.stats.streak||{n:0,last:''},y=new Date(Date.now()-864e5).toISOString().slice(0,10);
-      if(st.last!==today){st.n=st.last===y?st.n+1:1;st.last=today}a.stats.streak=st}
     a.games+=Math.min(1,+p.games||0);a.wins+=Math.min(1,+p.wins||0);Local.save()},
   async players(){const a=AW.profile;return[{id:a.id,username:a.username,tag:a.tag,clan_tag:a.clan_tag,wins:a.wins,games:a.games}].concat(lsGet(LP+'fake',[]))},
   async clans(){const a=AW.profile;return a.clan_tag?[{clan_tag:a.clan_tag,wins:a.wins,games:a.games,members:1}]:[]},
@@ -424,6 +426,7 @@ const Local={
   }
 };
 const DEFAULT_NEWS=[
+  {id:'d59',version:'v49',title:'Daily Streak: jeden Tag eine Flamme mehr',body:'Neu ist die Daily Streak mit eigenem Knopf im Hauptmenü: eine Flamme zeigt deine Serie, ein kleiner Punkt meldet sich, wenn die Belohnung für heute offen ist. Jeden Tag abholen – Tag 1 beginnt mit 20 Rubys, Tag 7 bringt 200 Rubys und 3 Tage AntWars +. Die Wochenleiste zeigt Mo bis So: erledigte Tage leuchten grün, heute pulsiert orange. Ein verpasster Tag setzt die Serie auf 1 zurück, bereits abgeholte Belohnungen bleiben. Die Serie zählt pro Kalendertag in deiner Zeitzone und wird pro Konto gespeichert. Die alte Serie bei den Quests ist komplett entfernt – sie lebt jetzt nur noch im Daily-Streak-Bereich.',created_at:'2026-12-08T18:00:00Z'},
   {id:'d58',version:'v48',title:'AntWars + jetzt ohne Werbung',body:'AntWars + schaltet ab jetzt auch die Werbung ab. Mit Plus siehst du weder die Werbefläche am rechten Rand noch die Leiste am Handy – das Spiel und alle Menüs nutzen den ganzen Bildschirm. Der Vorteil steht jetzt auch bei den Plus-Vorteilen im Shop. Sonst ist nichts neu.',created_at:'2026-12-08T17:00:00Z'},
   {id:'d57',version:'v47',title:'Shop und Menüs im neuen Bild-Stil',body:'Der Shop sieht jetzt aus wie in der Vorlage: eine mittige, durchscheinende Glasfläche über der unscharfen Karte, oben Zurück-Pfeil, Titel, der Umschalter Kosmetik / AntWars + und dein Guthaben. Darunter liegen die Reiter für Hüte, Kronen, Muster, Schiffe, Gebäude, Händler, Wege und Flaggen, darunter die Stufen als Chips mit Farbpunkt. Die Karten haben kräftigere Stufenfarben, ein größeres Vorschaufenster und den Preis als farbige Taste; „Am beliebtesten“ sitzt als grünes Band auf der Karte. Alle Kosmetik-Arten zeigen beim Öffnen eine große Spielszene: Schiffe auf See mit Küste, Hüte auf einer Ameise im Hügel, Kronen über der Hauptstadt, Muster auf eigenem Gebiet mit Grenze, Gebäude an der Stadt, Händler und Wege auf der Straße sowie Flaggen an Stadt und Kolonie. Bei Schiffen schaltest du zwischen Boot, Kriegsschiff und Handelsschiff um, die Szene wechselt mit. Alle Menüflächen sind jetzt mittig zentriert und stärker durchsichtig, das Hauptmenü steht ebenfalls in der Mitte.',created_at:'2026-12-08T12:00:00Z'},
   {id:'d56',version:'v46',title:'Kolonie aufgeräumt: schönere Kammern und Ameisen',body:'Die Kolonie ist gründlich überarbeitet. Pilzgarten, Brutkammer und Wächterhalle sind weg – ihre Werte stecken jetzt in Kaserne, Eierkammer und Pilzfarm, und das Dock zeigt nur noch die Räume, die du wirklich baust. Die Tiefkammer kostet jetzt 36 Erde und 104 Blätter. Alle Kammern sind neu gezeichnet: warmes Deckenlicht, Erdsaum und echte Einrichtung – Pilzbeet, Blatthaufen, Vorratsregal, Schlafnest, Eiernest, Waffenständer, Lehmgrube mit Wasserbecken, Thron der Königin, Werkbank mit Amboss und Steinkammer mit Eisentür. Die Ameisen haben neue Körper mit glänzendem Panzer, sechs zweigliedrigen Beinen, tastenden Fühlern und Zangen; sie sind heller und dadurch auf dem dunklen Kammerboden deutlich besser zu erkennen. Boden und Gänge wirken mit Erdklümpchen, Lichtkanten, Adern und Kieseln lebendiger, und die Karten im Dock zeigen die echte Kammergrafik statt einer eigenen Mini-Zeichnung. Auf der Weltkarte aktualisieren sich Material, Blätter, Truppen und die Senden-Leiste jetzt laufend.',created_at:'2026-12-05T21:20:00Z'},

@@ -36,11 +36,11 @@ S.profile=()=>{
 /* Karriere-Statistik als Zahlenraster (Profil, eigenes und fremdes) */
 function profStat(v,l){return `<div class="stat"><b>${num(v||0)}</b><span>${t(l)}</span></div>`}
 function careerStats(p){
-  const c=(p.stats&&p.stats.career&&p.stats.career.v)||{},st=(p.stats&&p.stats.streak)||{};
+  const c=(p.stats&&p.stats.career&&p.stats.career.v)||{},dl=dlInfo();
   return `<div class="grid g3 keep">
     ${profStat(c.conq,'Eroberungen')}${profStat(c.built,'Gebäude')}${profStat(c.sunk,'Schiffe versenkt')}
     ${profStat(c.allied,'Bündnisse')}${profStat(c.found,'Funde')}${profStat(c.mins,'Minuten gespielt')}
-    ${profStat(c.days,'Spieltage')}${profStat(st.n,'Tage in Serie')}${profStat(c.terr,'Größtes Reich')}
+    ${profStat(c.days,'Spieltage')}${profStat(dl.n,'Tage in Folge')}${profStat(c.terr,'Größtes Reich')}
     ${profStat(c.score,'Bestpunkte')}</div>`;
 }
 /* Profil eines anderen Spielers ansehen (nur Lesen, keine Bearbeitung) */

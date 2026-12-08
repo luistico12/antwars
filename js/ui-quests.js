@@ -24,9 +24,6 @@ function resetLeft(kind){
   const m=Math.max(0,Math.floor((d-n)/60000)),dd=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;
   return dd?`${dd}T ${h}h`:`${h}h ${mi}m`;
 }
-const streakNow=()=>{const s=AW.profile&&AW.profile.stats&&AW.profile.stats.streak;if(!s)return{n:0,today:false};
-  const y=new Date(Date.now()-864e5).toISOString().slice(0,10);return{n:(s.last===dayKey()||s.last===y)?s.n:0,today:s.last===dayKey()}};
-
 /* ---------- Bausteine ---------- */
 /* Farbpaare je Quest-Art: Kachel, Balken und Leuchten nutzen --c1/--c2 */
 const QCOL={
@@ -84,23 +81,6 @@ function bindQClaims(p){
     catch(e){delete b.dataset.busy;b.disabled=false;p.querySelectorAll('.pop').forEach(x=>x.classList.remove('pop'));toastErr(e)}
   });
 }
-/* Tages-Serie: jeden Tag abholen. Tag 7 schenkt 200 Rubys und 3 Tage AntWars + (höchste Belohnung). */
-function streakState(){
-  const p=AW.profile||{},today=dayKey(),y=new Date(Date.now()-864e5).toISOString().slice(0,10);
-  const n=p.streak_n||0,day=p.streak_day||null,alive=day===today||day===y;
-  return{n:alive?n:0,claimed:day===today,next:day===today?n:(day===y?n+1:1),day};
-}
-function streakCard(){
-  const s=streakState(),step=((Math.max(1,s.next)-1)%7)+1,done=s.claimed;
-  const days=[1,2,3,4,5,6,7].map(d=>{const r=streakReward(d),on=d<step||(done&&d<=step),cur=d===step;
-    return `<div class="st-day ${cur?'cur':''} ${on?'on':''}"><span>Tag ${d}</span><b>+${r.rubys} ${ico('ruby')}</b>${r.plus?`<em class="st-plus">+${r.plus} ${t('Tage')} +</em>`:''}</div>`}).join('');
-  return `<div class="st-card ${done?'done':''}">
-    <div class="st-h"><span class="st-fire">${ico('flame')}</span><div><b>${t('Tages-Serie')}</b><span>${done?`${t('Tag')} ${s.n} ${t('gesichert – komm morgen wieder')}`:`${t('Tag')} ${step} ${t('wartet auf dich')}`}</span></div></div>
-    <div class="st-days">${days}</div>
-    ${done?`<span class="st-claimed">${ico('check')} ${t('Für heute abgeholt')}</span>`
-      :`<button class="qx-claim st-claim" data-streak="1" type="button"><i></i><span>${t('Abholen')}</span><b>+${streakReward(step).rubys} ${ico('ruby')}${step===7?` · +3 ${t('Tage')} +`:''}</b></button>`}
-  </div>`;
-}
 function qxRow(q){
   const g=qProg(q),c=qColor(q[7]),pct=pctOf(g),ready=g.done&&!g.claimed,bonus=q[2]==='bonus';
   const bar=bonus
@@ -112,13 +92,12 @@ function qxRow(q){
     ${rewardPill(q,g)}</div>`;
 }
 function qxHead(kind){
-  const L=QUESTS.filter(q=>q[1]===kind&&q[2]!=='bonus'),d=L.filter(q=>qProg(q).claimed).length,st=streakNow(),daily=kind==='daily';
+  const L=QUESTS.filter(q=>q[1]===kind&&q[2]!=='bonus'),d=L.filter(q=>qProg(q).claimed).length,daily=kind==='daily';
   const pct=L.length?Math.round(100*d/L.length):0;
   return `<div class="qx-head ${kind}" style="--c1:${daily?'#4f8cff':'#a855f7'};--c2:${daily?'#1e3a8a':'#6b21a8'}">
     <div class="qx-hl"><h3>${daily?t('Tagesquests'):t('Wochenquests!')}</h3>
       <div class="qx-pills"><span class="qx-pill">${ico('clock')} ${t('Reset in')} <b data-reset="${kind}">${resetLeft(kind)}</b></span>
-        <span class="qx-pill">${ico('check')} <b>${d} / ${L.length}</b> ${t('erledigt')}</span>
-        ${daily?`<span class="qx-pill fire">${ico('flame')} <b>${st.n}</b> ${t('Tage Serie')}</span>`:''}</div>
+        <span class="qx-pill">${ico('check')} <b>${d} / ${L.length}</b> ${t('erledigt')}</span></div>
       <p class="qx-note">${ico('info')} ${t('Alle Partien zählen, auch Solo. Der Fortschritt aktualisiert sich nach jedem Match.')}</p></div>
     <div class="qx-gauge" style="--p:${pct}%"><span>${pct}%</span></div></div>`;
 }
@@ -155,7 +134,7 @@ S.achievements=()=>{
   const tab=UI.achTab,p=AW.profile||{};
   const tabs=[['daily','Täglich','calendar'],['weekly','Wöchentlich','calendar'],['career','Karriere','trophy'],['event','Events','star']];
   let body='';
-  if(tab==='daily'||tab==='weekly')body=qxHead(tab)+(tab==='daily'?streakCard():'')+`<div class="qx-list">${QUESTS.filter(q=>q[1]===tab&&q[2]!=='bonus').map(qxRow).join('')}</div><div class="qx-sep"><i></i></div>${QUESTS.filter(q=>q[1]===tab&&q[2]==='bonus').map(qxRow).join('')}`;
+  if(tab==='daily'||tab==='weekly')body=qxHead(tab)+`<div class="qx-list">${QUESTS.filter(q=>q[1]===tab&&q[2]!=='bonus').map(qxRow).join('')}</div><div class="qx-sep"><i></i></div>${QUESTS.filter(q=>q[1]===tab&&q[2]==='bonus').map(qxRow).join('')}`;
   else if(tab==='career'){
     const keys=[...new Set(QUESTS.filter(q=>q[1]==='career').map(q=>q[9].key))],cnt=c=>keys.filter(k=>c==='Alle'||careerTiers(k)[0][8]===c).length;
     const show=keys.filter(k=>UI.achCat==='Alle'||careerTiers(k)[0][8]===UI.achCat);
@@ -167,18 +146,6 @@ S.achievements=()=>{
 S.achievements.bind=p=>{
   p.querySelectorAll('.qx-tabs [data-k]').forEach(b=>b.onclick=()=>{UI.achTab=b.dataset.k;render()});
   p.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{UI.achCat=b.dataset.cat;render()});
-  const sb=p.querySelector('[data-streak]');
-  if(sb)sb.onclick=async()=>{
-    if(sb.disabled||sb.dataset.busy)return;sb.dataset.busy='1';sb.disabled=true;
-    const rc=sb.getBoundingClientRect();
-    try{
-      const r=await AW.claimStreak()||{};
-      if(!reduceMotion())await new Promise(x=>setTimeout(x,220));
-      flyBits(rc,ico('ruby'),Math.max(2,Math.min(8,Math.round((r.rubys||20)/25))),22);
-      toast(`Tag ${r.n||1}: +${r.rubys||0} Rubys${r.plus_days?` · ${r.plus_days} ${t('Tage')} AntWars +`:''}`,'good');
-      if(SCR.cur&&SCR.cur.name==='achievements')render();
-    }catch(e){delete sb.dataset.busy;sb.disabled=false;toastErr(e)}
-  };
   bindQClaims(p);
   const iv=setInterval(()=>{if(!document.body.contains(p)){clearInterval(iv);return}p.querySelectorAll('[data-reset]').forEach(e=>e.textContent=resetLeft(e.dataset.reset))},30000);
 };
@@ -211,7 +178,7 @@ function profStats(p,other){
   const mp=h.filter(x=>x.mp).length,so=h.length-mp,tot=Math.max(1,mp+so),durs=h.map(x=>x.dur).filter(x=>x>0);
   const avg=durs.length?durs.reduce((a,b)=>a+b,0)/durs.length:0,mx=durs.length?Math.max(...durs):0,mn=durs.length?Math.min(...durs):0;
   const fm=UI.profMode,hm=h.filter(x=>fm==='all'||x.mode===fm),mw=hm.filter(x=>x.res==='win').length,mt=hm.reduce((a,b)=>a+b.dur,0);
-  const cv=(p.stats&&p.stats.career&&p.stats.career.v)||{},stk=streakNow();
+  const cv=(p.stats&&p.stats.career&&p.stats.career.v)||{},dl=dlInfo();
   return `<div class="pf-box"><h4>${t('ALLE SPIELE')}</h4>
     <div class="pf-row3">${pStat(num(p.games),t('Spiele'),'board')}${pStat(`<span class="pf-wins">${num(p.wins)}</span>`,t('Siege'),'trophy')}${pStat(wr+'%',t('Siegrate'),'up')}</div>
     ${other?'':`<div class="pf-split"><label><span>${t('Mehrspieler')} <b>${mp}</b></span><span><b>${so}</b> ${t('Einzelspieler')}</span></label><div class="bar2"><i style="width:${Math.round(100*mp/tot)}%"></i></div></div>
@@ -220,7 +187,7 @@ function profStats(p,other){
       <div class="pf-grid2">${pTile(hm.length,t('SPIELE'))}${pTile(`<span style="color:#f7c948">${mw}</span>`,t('SIEGE'))}${pTile(mt?fmtDur(mt):'–',t('SPIELZEIT'))}${pTile((hm.length?Math.round(100*mw/hm.length):0)+'%',t('SIEGRATE'))}</div>
       <div class="mini" style="margin-top:8px">${t('Modus-Werte stammen aus dem Spielverlauf dieses Geräts.')}</div></div>`}
     <div class="pf-box"><h4>${ico('swords')} ${t('KRIEGSFÜHRUNG')}</h4><div class="pf-grid2">${pTile(num(cv.conq||0),t('Eroberte Gebiete'),'rd')}${pTile(num(cv.built||0),t('Gebaute Gebäude'))}${pTile(num(cv.sunk||0),t('Versenkte Schiffe'))}${pTile(num(cv.terr||0),t('Meiste Gebiete'))}${pTile(num(cv.allied||0),t('Bündnisse'))}${pTile(num(cv.found||0),t('Funde'))}</div></div>
-    <div class="pf-box"><h4>${ico('clock')} ${t('SPIELZEIT & SERIE')}</h4><div class="pf-grid2">${pTile(num(cv.mins||0)+' min',t('Gesamte Spielzeit'))}${pTile(num(cv.days||0),t('Spieltage'))}${pTile(stk.n,t('Tage Serie'),stk.today?'gr':'')}${pTile(num(cv.score||0),t('Bestpunkte'),'pu')}${pTile(num(cv.games||p.games||0),t('Gezählte Partien'))}${pTile(num(cv.wins||p.wins||0),t('Gezählte Siege'))}</div></div>`;
+    <div class="pf-box"><h4>${ico('clock')} ${t('SPIELZEIT & SERIE')}</h4><div class="pf-grid2">${pTile(num(cv.mins||0)+' min',t('Gesamte Spielzeit'))}${pTile(num(cv.days||0),t('Spieltage'))}${pTile(dl.n,t('Tage in Folge'),dl.claimed?'gr':'')}${pTile(num(cv.score||0),t('Bestpunkte'),'pu')}${pTile(num(cv.games||p.games||0),t('Gezählte Partien'))}${pTile(num(cv.wins||p.wins||0),t('Gezählte Siege'))}</div></div>`;
 }
 function profHist(p){
   const h=Hist.list();

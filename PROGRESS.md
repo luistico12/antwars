@@ -321,3 +321,11 @@ Damit eine neue Sitzung nicht von vorn beginnt: erst diese Datei lesen, dann wei
     - `css/ui.css`: `body.noads` setzt `--adw`/`--adh` auf 0 und entfernt die Werbefläche, Top-Leiste und Menüs rücken wieder an den Rand.
     - `js/ui-screens.js` / `js/i18n-en.js`: „Werbefrei“ als vierter Plus-Vorteil im Shop.
     - `index.html` auf `v=48`, News v48 in `DEFAULT_NEWS` und `supabase/schema.sql`.
+
+48. Update v49 – Daily Streak im Duolingo-Stil (geprüft: `node --check` aller geänderten JS-Dateien; Browser 1440×900 und 390×844: Menü-Knopf mit Badge, Panel, Wochenleiste, Belohnungen, Abholen über die echte Supabase-RPC (Rubys 0 → 20, Serie 1, Tag gespeichert), doppeltes Abholen abgelehnt, Folgetag-Simulation zeigt Tag 5/+80, Lücken-Simulation startet bei Tag 1, Tag 7 gibt 200 Rubys + 3 Tage AntWars +, alte Streak-Karte in den Erfolgen und „Tage Serie“ im Profil weg, Englisch geprüft, keine `pageerror`):
+    - `js/streak.js` (neu): `dlInfo`/`dlWeek` (lokaler Kalendertag, Serie lebt bei letztem Abholtag heute/gestern), `S.streak` mit Flammen-Hero, Mo–So-Wochenleiste, sieben Belohnungsstufen, großem 3D-Abholknopf und Konfetti (`dlConfetti`, respektiert reduzierte Bewegung), `streakBadgeSync` für den Menüpunkt.
+    - `js/ui-boot.js`: eigener Menüpunkt „Daily Streak“ mit Flammen-Icon und Punkt-Badge; Badge aktualisiert sich mit jedem Konto-Update und beim Hauptmenü-Aufbau. `index.html` lädt `js/streak.js`, alle Versionen auf `v=49`.
+    - `js/backend.js`: `claim_streak` bekommt die Zeitzone des Spielers (`Intl`), Gast-Fallback rechnet mit lokalen Kalendertagen (`localDayKey`/`localDayAdd`); das alte Spiel-Streak in `report_stats`/`Local.report` entfernt.
+    - Altes Quest-Streak komplett entfernt: Karte, Zähler-Pille, Claim-Handler, `streakNow`, `.st-*`/`.qx-streak`-Styles und die zugehörigen EN-Keys; Profil zeigt jetzt „Tage in Folge“ aus der Daily Streak.
+    - `supabase/schema.sql` + `supabase/migrations/20261208_daily_streak.sql`: `claim_streak(p_tz text)` (ungültige Zeitzone → UTC), `report_stats` ohne `stats.streak`, News v49; Migration live eingespielt und per SQL geprüft (Signatur `p_tz text`, `report_stats` ohne „streak“, News v49 vorhanden).
+    - i18n: alle neuen Texte in `js/i18n-en.js` (u. a. „Claim today“, „Start streak“, „day streak“, Wochentage); alte Streak-Keys gelöscht.

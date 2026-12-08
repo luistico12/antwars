@@ -306,7 +306,7 @@ Object.assign(EN,{
 /* v21: Erfolge, Karriere und Quests */
 Object.assign(EN,{
 "ABHOLEN":"CLAIM","ABGEHOLT":"CLAIMED","ABGESCHLOSSEN":"COMPLETED","BELOHNUNG STUFE":"REWARD TIER","FORTSCHRITT":"PROGRESS","QUESTS":"QUESTS",
-"Stufe":"Tier","Reset in":"Resets in","TAGESSERIE":"DAY STREAK","Heute gespielt":"Played today","Spiele heute, um die Serie zu halten":"Play today to keep the streak",
+"Stufe":"Tier","Reset in":"Resets in",
 "Tagesquests":"Daily quests","Wochenquests!":"Weekly quests!","Gerade läuft kein Event":"No event running","Zeitlich begrenzte Events mit Sonderquests und Belohnungen erscheinen hier.":"Limited-time events with special quests and rewards appear here.",
 "Alle":"All","Matches":"Matches","Sieg":"Victory","Kriegsführung":"Warfare","Bauen":"Building","Seekrieg":"Naval war","Diplomatie":"Diplomacy","Sammlung":"Collection","Meisterleistungen":"Mastery",
 "Spiele 10 Minuten":"Play 10 minutes","Zeit in Partien, auch Solo.":"Time spent in matches, solo included.","Spiele 2 Stunden":"Play 2 hours",
@@ -322,7 +322,6 @@ Object.assign(EN,{
 });
 
 Object.assign(EN,{"erledigt":"done",
-"Tage Serie":"day streak",
 "Stufe":"Tier",
 "Erobere 12 Gebiete":"Conquer 12 territories",
 "Baue 20 Gebäude":"Build 20 buildings",
@@ -457,4 +456,17 @@ Object.assign(EN,{
 'Clan-Logo':'Clan logo','Bild wählen':'Choose image','PNG, JPG oder WebP, max. 4 MB – quadratisch zugeschnitten.':'PNG, JPG or WebP, max. 4 MB – cropped to a square.',
 'Anzahl':'Count','Anzahl Gegner':'Number of opponents',
 'Bestätigt':'Confirmed','Entfernt':'Removed','Rückgängig':'Undo','Gelöscht':'Deleted','Profilbild entfernt':'Profile picture removed'
+});
+
+/* v49: Daily Streak */
+Object.assign(EN,{
+"Daily Streak":"Daily Streak","Tage in Folge":"day streak","Tag":"Day",
+"Heute abholen":"Claim today","Serie starten":"Start streak","Für heute abgeholt":"Claimed for today",
+"Komm morgen wieder":"Come back tomorrow","Neue Serie":"New streak",
+"Komm morgen wieder und halte die Serie am Laufen.":"Come back tomorrow to keep your streak alive.",
+"Hol dir deine Belohnung für heute.":"Collect today's reward.",
+"Ein Tag Pause setzt die Serie auf 1 zurück.":"A missed day resets your streak to 1.",
+"Belohnungen":"Rewards","Tag 7 gibt es extra":"Day 7 is extra",
+"Jeden Tag abholen hält die Serie am Laufen. Ein verpasster Tag startet wieder bei 1.":"Claim every day to keep your streak alive. A missed day starts again at 1.",
+"Mo":"Mon","Di":"Tue","Mi":"Wed","Do":"Thu","Fr":"Fri","Sa":"Sat","So":"Sun"
 });

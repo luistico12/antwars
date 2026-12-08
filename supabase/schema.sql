@@ -494,14 +494,6 @@ begin
     end if;
     st := jsonb_set(coalesce(st,'{}'::jsonb), array[kind], b);
   end loop;
-  -- Tagesserie: aufeinanderfolgende Tage mit mindestens einer Partie
-  if coalesce((p->>'games')::int,0) > 0 then
-    st := jsonb_set(st, '{streak}', case
-      when coalesce(st->'streak'->>'last','') = to_char(now() at time zone 'utc','YYYY-MM-DD') then st->'streak'
-      when coalesce(st->'streak'->>'last','') = to_char((now() at time zone 'utc') - interval '1 day','YYYY-MM-DD')
-        then jsonb_build_object('n', coalesce((st->'streak'->>'n')::int,0) + 1, 'last', to_char(now() at time zone 'utc','YYYY-MM-DD'))
-      else jsonb_build_object('n', 1, 'last', to_char(now() at time zone 'utc','YYYY-MM-DD')) end);
-  end if;
   perform set_config('app.rpc','1',true);
   update public.profiles set stats = st,
     games = games + least(1, greatest(0, coalesce((p->>'games')::int,0))),
@@ -1542,14 +1534,21 @@ begin
   return new;
 end $$;
 
--- Tages-Serie: einmal pro Tag (UTC). Tag 1–7: 20/30/45/60/80/110/200 Rubys,
--- jeder siebte Tag zusätzlich 3 Tage AntWars + (höchste Belohnung).
-create or replace function public.claim_streak() returns jsonb
+-- Daily Streak: einmal pro lokalem Kalendertag. Der Server rechnet den Tag aus der
+-- Zeitzone des Spielers (p_tz, z. B. Europe/Berlin); bei ungültiger Zeitzone UTC.
+-- Tag 1–7: 20/30/45/60/80/110/200 Rubys, jeder siebte Tag zusätzlich 3 Tage AntWars +.
+drop function if exists public.claim_streak();
+create or replace function public.claim_streak(p_tz text default 'UTC') returns jsonb
 language plpgsql security definer set search_path=public as $$
-declare me public.profiles; tz date := (now() at time zone 'utc')::date;
+declare me public.profiles; tz date;
         n int; rw int; pdays int;
 begin
   if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  begin
+    tz := (now() at time zone coalesce(nullif(btrim(p_tz),''),'UTC'))::date;
+  exception when others then
+    tz := (now() at time zone 'UTC')::date;
+  end;
   select * into me from public.profiles where id = auth.uid() for update;
   if me.id is null then raise exception 'Profil fehlt'; end if;
   if me.streak_day = tz then raise exception 'Für heute schon abgeholt'; end if;
@@ -1564,7 +1563,7 @@ begin
   where id = auth.uid();
   return jsonb_build_object('n', n, 'rubys', rw, 'plus_days', pdays);
 end $$;
-grant execute on function public.claim_streak() to authenticated;
+grant execute on function public.claim_streak(text) to authenticated;
 
 insert into public.news (version, title, body)
 select 'v44', 'Kolonie neu, Tages-Serie, Plus-Rabatt und ein leichteres Spiel',
@@ -1585,3 +1584,8 @@ insert into public.news (version, title, body)
 select 'v48', 'AntWars + jetzt ohne Werbung',
   'AntWars + schaltet ab jetzt auch die Werbung ab. Mit Plus siehst du weder die Werbefläche am rechten Rand noch die Leiste am Handy – das Spiel und alle Menüs nutzen den ganzen Bildschirm. Der Vorteil steht jetzt auch bei den Plus-Vorteilen im Shop. Sonst ist nichts neu.'
 where not exists (select 1 from public.news where version = 'v48');
+
+insert into public.news (version, title, body)
+select 'v49', 'Daily Streak: jeden Tag eine Flamme mehr',
+  'Neu ist die Daily Streak mit eigenem Knopf im Hauptmenü: eine Flamme zeigt deine Serie, ein kleiner Punkt meldet sich, wenn die Belohnung für heute offen ist. Jeden Tag abholen – Tag 1 beginnt mit 20 Rubys, Tag 7 bringt 200 Rubys und 3 Tage AntWars +. Die Wochenleiste zeigt Mo bis So: erledigte Tage leuchten grün, heute pulsiert orange. Ein verpasster Tag setzt die Serie auf 1 zurück, bereits abgeholte Belohnungen bleiben. Die Serie zählt pro Kalendertag in deiner Zeitzone und wird pro Konto gespeichert. Die alte Serie bei den Quests ist komplett entfernt – sie lebt jetzt nur noch im Daily-Streak-Bereich.'
+where not exists (select 1 from public.news where version = 'v49');

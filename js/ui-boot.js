@@ -12,6 +12,7 @@ function homeBuild(){
   el.innerHTML=`<canvas id="homeBg" width="480" height="300"></canvas>
   <nav id="rail" aria-label="Menü">
     <button type="button" data-s="achievements">${ico('trophy')}<span>${t('Erfolge')}</span></button>
+    <button type="button" data-s="streak" id="railStreak">${ico('flame')}<span>${t('Daily Streak')}</span><i class="rail-badge" aria-hidden="true" hidden></i></button>
     <button type="button" data-s="shop">${ico('shop')}<span>${t('Shop')}</span></button>
     <button type="button" data-s="inventory">${ico('box')}<span>${t('Inventar')}</span></button>
     <button type="button" data-s="friends">${ico('heart')}<span>${t('Freunde')}</span></button>
@@ -184,6 +185,7 @@ function homeFill(){
   homePreview();
   $$('#hMode [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===modeKey));
   $('#railAdmin').hidden=!AW.isAdmin;
+  streakBadgeSync();
 }
 
 /* ---------- Spiel-Hooks: Schutz/Session, Quests-Statistik, Ergebnis ---------- */
@@ -245,7 +247,7 @@ function pickStop(){if(pick15){clearInterval(pick15.iv);pick15=null}$('#pickBar'
 (function(){const sg=startGame;startGame=function(){sg();applyPct()}})();
 
 /* ---------- Start ---------- */
-AW.on(()=>{syncCosmetics();if(!$('#home').hidden)homeFill()});
+AW.on(()=>{syncCosmetics();streakBadgeSync();if(!$('#home').hidden)homeFill()});
 (async()=>{
   document.documentElement.lang=LANG;
   newMap((Math.random()*1e6)|0);renderSetup();
