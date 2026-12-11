@@ -25,9 +25,17 @@ const TIER_ORDER=['common','rare','epic','legendary','mythic'];
 const PLUS_COST=900,PLUS_DAYS=30;
 /* AntWars + gibt 20 % Rabatt auf alle normalen Kosmetikstücke */
 const PLUS_OFF=0.2;
-/* Daily Streak: der siebte Tag schenkt 200 Rubys und 3 Tage AntWars + – die höchste Belohnung */
-const STREAK_LADDER=[{rubys:20},{rubys:30},{rubys:45},{rubys:60},{rubys:80},{rubys:110},{rubys:200,plus:3}];
-const streakReward=n=>{const i=(Math.max(1,n|0)-1)%7,s=STREAK_LADDER[i];return{rubys:s.rubys,plus:s.plus||0,day:i+1}};
+/* Daily Streak: die Belohnung steigt mit der Tageszahl. Tag 7, 14, 30 und 100 sind
+   Meilensteine mit deutlich mehr Rubys und AntWars +. Dieselben Zahlen stehen in
+   public.streak_reward() (supabase/schema.sql) – beide Stellen gemeinsam ändern. */
+const STREAK_MILESTONES=[{day:7,rubys:400,plus:3},{day:14,rubys:800,plus:5},{day:30,rubys:2000,plus:10},{day:100,rubys:8000,plus:30}];
+const streakReward=n=>{
+  const day=Math.max(1,Math.floor(n||1));
+  const m=STREAK_MILESTONES.find(x=>x.day===day);
+  return m?{rubys:m.rubys,plus:m.plus,day,milestone:true}
+    :{rubys:Math.min(250,20+8*(day-1)),plus:0,day,milestone:false};
+};
+const streakPrevMile=day=>{let p=0;for(const m of STREAK_MILESTONES)if(m.day<day)p=m.day;return p};
 const cosRows=(rows,kind)=>rows.map(([id,n,p])=>({id:kind+':'+id,kind,key:id,name:n,price:p||0,plus:!p}));
 const SHOP=[
   ...cosRows(CROWNS,'crown'),
@@ -218,7 +226,16 @@ const Remote={
     if(Object.keys(p).length){const{error}=await AW.sb.from('profiles').update(p).eq('id',AW.user.id);if(error)throw new Error('Speichern nicht möglich')}
     await Remote.loadProfile()},
   async buy(id){if(SHOP_BY_ID[id]&&SHOP_BY_ID[id].plus)throw new Error('Nur mit AntWars + erhältlich');if(SHOP_BY_ID[id]&&SHOP_BY_ID[id].shipOf)throw new Error('Wird mit dem passenden Schiff freigeschaltet');const{error}=await AW.sb.rpc('buy_item',{item:id});if(error)throw new Error(error.message);await Remote.loadProfile()},
-  async claimStreak(){const{data,error}=await AW.sb.rpc('claim_streak',{p_tz:tzName()});if(error)throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message);await Remote.loadProfile();return data||{}},
+  async claimStreak(){return Remote.streakRpc('claim_streak')},
+  async repairStreak(){return Remote.streakRpc('repair_streak')},
+  async streakRpc(fn){
+    let data,error;
+    try{({data,error}=await AW.sb.rpc(fn,{p_tz:tzName()}))}
+    catch(e){throw new Error('Kein Netz – bitte Verbindung prüfen')}
+    if(error){try{await Remote.loadProfile()}catch(e){}
+      throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message)}
+    await Remote.loadProfile();return data||{};
+  },
   async buyPlus(){const{error}=await AW.sb.rpc('buy_plus');if(error)throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message);await Remote.loadProfile()},
   async redeem(code){const{data,error}=await AW.sb.rpc('redeem_code',{c:String(code||'').trim()});if(error){console.warn('redeem_code:',error.message);throw new Error(/function|schema cache/i.test(error.message)?'Server noch nicht aktualisiert: supabase/schema.sql im SQL-Editor ausführen':error.message)}if(typeof data==='string'&&data.startsWith('err:'))throw new Error(data.slice(4));await Remote.loadProfile();return data},
   async adminCodes(){const{data,error}=await AW.sb.rpc('admin_codes');if(error)throw new Error(/function|schema/i.test(error.message)?'Server noch nicht aktualisiert':'Keine Berechtigung');return data||[]},
@@ -290,9 +307,9 @@ const clName=()=>((AW.profile&&AW.profile.username)||'Gast')+'#'+((AW.profile&&A
 const Local={
   async init(){
     let p=lsGet(LP+'profile',null);
-    if(!p){p={id:'local',username:lsGet('ak_name','Gast'),tag:randTag(),clan_tag:'',rubys:0,wins:0,games:0,avatar:null,hat:null,flag:null,crown:null,pattern:null,ship:null,bskin:null,tskin:null,rskin:null,plus_until:null,streak_n:0,streak_day:null,played_day:null,owned:[],quests:{},stats:{},is_admin:false,created_at:new Date().toISOString()};lsSet(LP+'profile',p)}
+    if(!p){p={id:'local',username:lsGet('ak_name','Gast'),tag:randTag(),clan_tag:'',rubys:0,wins:0,games:0,avatar:null,hat:null,flag:null,crown:null,pattern:null,ship:null,bskin:null,tskin:null,rskin:null,plus_until:null,streak_n:0,streak_day:null,played_day:null,streak_repair_day:null,owned:[],quests:{},stats:{},is_admin:false,created_at:new Date().toISOString()};lsSet(LP+'profile',p)}
     if(!p.tag){p.tag=randTag();lsSet(LP+'profile',p)}
-    if(p.streak_n==null)p.streak_n=0;if(p.streak_day===undefined)p.streak_day=null;if(p.played_day===undefined)p.played_day=null;
+    if(p.streak_n==null)p.streak_n=0;if(p.streak_day===undefined)p.streak_day=null;if(p.played_day===undefined)p.played_day=null;if(p.streak_repair_day===undefined)p.streak_repair_day=null;
     AW.user={id:'local',email:null,phone:null,local:true};AW.profile=p;
   },
   save(){lsSet(LP+'profile',AW.profile);AW.emit()},
@@ -309,14 +326,20 @@ const Local={
     for(const k of['crown','pattern','bskin','tskin','rskin'])if(k in p){if(p[k]&&!ownsItem(a,k+':'+p[k]))throw new Error('Nicht freigeschaltet');a[k]=p[k]}
     lsSet('ak_name',a.username);Local.save()},
   async buy(id){const it=SHOP_BY_ID[id],a=AW.profile;if(!it)throw new Error('Unbekannt');if(it.plus)throw new Error('Nur mit AntWars + erhältlich');if(it.shipOf)throw new Error('Wird mit dem passenden Schiff freigeschaltet');if(a.owned.includes(id))throw new Error('Schon gekauft');const pr=itemPrice(it);if(a.rubys<pr)throw new Error('Nicht genug Rubys');a.rubys-=pr;a.owned.push(id);Local.save()},
-  /* Daily Streak abholen: einmal pro lokalem Kalendertag, siebter Tag = 3 Tage AntWars + */
+  /* Daily Streak abholen: einmal pro lokalem Kalendertag, Belohnung nach Tageszahl */
   async claimStreak(){const a=AW.profile,today=localDayKey(),y=localDayAdd(today,-1),last=String(a.streak_day||'').slice(0,10);
     if(last===today)throw new Error('Für heute schon abgeholt');
     if(String(a.played_day||'').slice(0,10)!==today)throw new Error('Spiele zuerst eine Partie');
     a.streak_n=(last===y?(a.streak_n||0)+1:1);a.streak_day=today;
     const r=streakReward(a.streak_n);a.rubys=(a.rubys||0)+r.rubys;
     if(r.plus){const base=Math.max(Date.now(),new Date(a.plus_until||0).getTime());a.plus_until=new Date(base+r.plus*864e5).toISOString();for(const id of PLUS_IDS)if(!a.owned.includes(id))a.owned.push(id)}
-    Local.save();return{n:a.streak_n,rubys:r.rubys,plus_days:r.plus}},
+    Local.save();return{n:a.streak_n,rubys:r.rubys,plus_days:r.plus,milestone:r.milestone}},
+  /* Streak-Schutz: einmal pro Monat genau einen verpassten Tag wiederherstellen */
+  async repairStreak(){const a=AW.profile,today=localDayKey(),last=String(a.streak_day||'').slice(0,10);
+    if(!last)throw new Error('Keine Serie zum Wiederherstellen');
+    if(last!==localDayAdd(today,-2))throw new Error('Kein einzelner verpasster Tag');
+    if(String(a.streak_repair_day||'').slice(0,7)===today.slice(0,7))throw new Error('Schutz diesen Monat schon genutzt');
+    a.streak_day=localDayAdd(today,-1);a.streak_repair_day=today;Local.save();return{repaired:true,n:a.streak_n||0}},
   async player(id,n,tg){const p=AW.profile||{};if(!p.username)return null;
     if(id&&p.id===id)return p;
     if(n&&String(p.username).toLowerCase()===String(n).trim().toLowerCase()&&(!tg||p.tag===tg))return p;
@@ -428,6 +451,7 @@ const Local={
   }
 };
 const DEFAULT_NEWS=[
+  {id:'d62',version:'v52',title:'Daily Streak: größere Belohnungen und ein Schutz pro Monat',body:'Die Daily Streak belohnt längere Serien jetzt deutlich mehr: Die Rubys steigen mit jedem Tag, und die Meilensteine Tag 7, 14, 30 und 100 geben große Belohnungen mit AntWars +. Neu ist die Fortschrittsleiste zum nächsten Meilenstein mit den restlichen Tagen. Ein Wochenband zeigt die ganze Woche: vergangene Tage mit Haken, heute hervorgehoben, kommende Tage blass. Einmal pro Monat kannst du einen einzelnen verpassten Tag wiederherstellen – der Knopf steht sichtbar im Streak-Fenster. Beim Abholen zählt die Belohnung sichtbar hoch, ein kurzer Ton spielt, erst danach kommt der nächste Tag. Wer schon abgeholt hat, sieht einen Countdown bis zum nächsten Tag. Alles passt ohne Scrollen aufs Handy, und doppeltes Abholen in zwei Tabs verhindert der Server.',created_at:'2026-12-11T12:00:00Z'},
   {id:'d61',version:'v51',title:'Daily Streak: erst spielen, dann abholen',body:'Die Daily Streak zählt jetzt nur noch, wenn du an dem Tag wirklich eine Partie gespielt hast: Erst nach einem Spiel lässt sich die Tagesbelohnung abholen, und ohne Partie bleibt die Flamme stehen. Der Bildschirm ist neu gestaltet – große Flamme, Tageszahl, Wochenleiste mit Haken und die sieben Belohnungen. Das Hauptmenü ist neu sortiert: Daily Streak, Shop, Inventar, Erfolge, Freunde, Clan, Ranking.',created_at:'2026-12-08T20:00:00Z'},
   {id:'d60',version:'v50',title:'Daily Streak klarer und aufgeräumt',body:'Die Daily Streak ist aufgeräumt: eine große Flamme, eine klare Orange-Farbe und eine ruhige Wochen- und Belohnungsreihe statt vieler Kästen. Der Abholknopf ist größer und sitzt fest im Panel, heute und erledigte Tage sind auf einen Blick zu unterscheiden. Sonst bleibt alles wie gewohnt.',created_at:'2026-12-08T19:00:00Z'},
   {id:'d59',version:'v49',title:'Daily Streak: jeden Tag eine Flamme mehr',body:'Neu ist die Daily Streak mit eigenem Knopf im Hauptmenü: eine Flamme zeigt deine Serie, ein kleiner Punkt meldet sich, wenn die Belohnung für heute offen ist. Jeden Tag abholen – Tag 1 beginnt mit 20 Rubys, Tag 7 bringt 200 Rubys und 3 Tage AntWars +. Die Wochenleiste zeigt Mo bis So: erledigte Tage leuchten grün, heute pulsiert orange. Ein verpasster Tag setzt die Serie auf 1 zurück, bereits abgeholte Belohnungen bleiben. Die Serie zählt pro Kalendertag in deiner Zeitzone und wird pro Konto gespeichert. Die alte Serie bei den Quests ist komplett entfernt – sie lebt jetzt nur noch im Daily-Streak-Bereich.',created_at:'2026-12-08T18:00:00Z'},
@@ -494,7 +518,7 @@ Object.assign(AW,{
   signIn:(...a)=>API.signIn(...a),signUp:(...a)=>API.signUp(...a),secure:(...a)=>API.secure(...a),oauth:(...a)=>API.oauth(...a),signOut:async()=>{await API.signOut();AW.emit()},
   reset:(...a)=>API.reset(...a),setPhone:(...a)=>API.setPhone(...a),verifyPhone:(...a)=>API.verifyPhone(...a),
   update:async p=>{await API.update(p);AW.emit()},buy:async id=>{await API.buy(id);AW.emit()},claim:async id=>{await API.claim(id);AW.emit()},report:p=>API.report(p).then(()=>AW.emit()),
-  buyPlus:async()=>{await API.buyPlus();AW.emit()},claimStreak:async()=>{const r=await API.claimStreak();AW.emit();return r},switchAccount:async()=>{await API.switchAccount();AW.emit()},
+  buyPlus:async()=>{await API.buyPlus();AW.emit()},claimStreak:()=>API.claimStreak(),repairStreak:()=>API.repairStreak(),switchAccount:async()=>{await API.switchAccount();AW.emit()},
   players:()=>API.players(),player:(id,n,tg)=>API.player(id,n,tg),potd:()=>API.potd(),clans:()=>API.clans(),news:()=>API.news(),newsSave:n=>API.newsSave(n),newsDel:id=>API.newsDel(id),
   adminProfiles:q=>API.adminProfiles(q),adminUpdate:(i,p)=>API.adminUpdate(i,p),
   redeem:c=>API.redeem(c),adminCodes:()=>API.adminCodes(),adminCodeMake:o=>API.adminCodeMake(o),adminCodeOff:c=>API.adminCodeOff(c),adminGrantPlus:(i,d)=>API.adminGrantPlus(i,d),

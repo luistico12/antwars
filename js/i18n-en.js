@@ -460,7 +460,7 @@ Object.assign(EN,{
 
 /* v49: Daily Streak */
 Object.assign(EN,{
-"Daily Streak":"Daily Streak","Tage in Folge":"day streak","Tag":"Day",
+"Daily Streak":"Daily Streak","Tage in Folge":"day streak","Tag":"Day","Tage":"days","übrig":"left",
 "Heute abholen":"Claim today","Serie starten":"Start streak","Für heute abgeholt":"Claimed for today",
 "Komm morgen wieder":"Come back tomorrow","Neue Serie":"New streak",
 "Komm morgen wieder und halte die Serie am Laufen.":"Come back tomorrow to keep your streak alive.",
@@ -469,6 +469,31 @@ Object.assign(EN,{
 "Belohnungen":"Rewards","Tag 7 gibt es extra":"Day 7 is extra",
 "Jeden Tag abholen hält die Serie am Laufen. Ein verpasster Tag startet wieder bei 1.":"Claim every day to keep your streak alive. A missed day starts again at 1.",
 "Mo":"Mon","Di":"Tue","Mi":"Wed","Do":"Thu","Fr":"Fri","Sa":"Sat","So":"Sun"
+});
+
+/* v52: Daily Streak – Meilensteine, Schutz, Countdown */
+Object.assign(EN,{
+"Nächster Meilenstein":"Next milestone","Alle Meilensteine erreicht":"All milestones reached",
+"Meilensteine":"Milestones","Diese Woche":"This week","Große Belohnungen":"Big rewards","Meilenstein":"milestone",
+"Du hast alle Meilensteine erreicht. Jeder weitere Tag gibt weiter Rubys.":"You reached every milestone. Each further day still gives Rubys.",
+"Für heute abgeholt. Morgen geht es weiter.":"Claimed for today. See you tomorrow.",
+"Deine Serie läuft. Hol dir die Belohnung für heute.":"Your streak is alive. Collect today's reward.",
+"Deine Serie ist unterbrochen. Heute startet sie neu.":"Your streak is broken. It starts again today.",
+"Ein Tag fehlt. Stelle ihn wieder her oder starte neu – spiele zuerst eine Partie.":"One day is missing. Restore it or start again – play a match first.",
+"Ein Tag fehlt. Stelle ihn wieder her und hol dann die Belohnung.":"One day is missing. Restore it, then collect the reward.",
+"Ein Tag fehlt. Stelle ihn wieder her – einmal pro Monat.":"One day is missing. Restore it – once per month.",
+"Neu starten":"Start again","Nächster Tag in":"Next day in",
+"Streak-Schutz":"Streak protection",
+"Verfügbar – rettet einmal pro Monat einen verpassten Tag.":"Available – saves one missed day per month.",
+"Diesen Monat verbraucht. Ab dem 1. wieder verfügbar.":"Used this month. Available again on the 1st.",
+"Verpassten Tag wiederherstellen":"Restore missed day",
+"Einmal pro Monat. Der verpasste Tag zählt wieder zur Serie, ohne Belohnung.":"Once per month. The missed day counts toward the streak again, without a reward.",
+"Serie wiederhergestellt":"Streak restored",
+"Keine Serie zum Wiederherstellen":"No streak to restore",
+"Kein einzelner verpasster Tag":"Not exactly one missed day",
+"Schutz diesen Monat schon genutzt":"Protection already used this month",
+"Kein Netz – bitte Verbindung prüfen":"No network – check your connection",
+"Nicht möglich":"Not possible"
 });
 
 /* v51: Daily Streak nur nach einer Partie */
