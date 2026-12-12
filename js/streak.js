@@ -43,22 +43,21 @@ function streakBadgeSync(){
     :`${t('Daily Streak')} · ${t('Heute noch keine Partie')}`;
   if(dot)dot.hidden=!(i.played&&!i.claimed);
 }
-/* Konfetti beim Abholen; bei „Bewegung reduzieren“ entfällt es */
+/* Rubys fallen als kleine Splitter; bei „Bewegung reduzieren“ entfällt es */
 function dlConfetti(panel){
   if(!panel||reduceMotion())return;
   const wrap=document.createElement('div');wrap.className='dl-conf';wrap.setAttribute('aria-hidden','true');
-  const cols=['#ff9f1a','#ffd23f','#58cc02','#ffffff'];
-  for(let i=0;i<20;i++){
+  const cols=['#ff5757','#f5b731','#2fd39a','#ffffff'];
+  for(let i=0;i<18;i++){
     const s=document.createElement('i');
-    s.style.left=(14+Math.random()*72)+'%';
+    s.style.left=(10+Math.random()*80)+'%';
     s.style.background=cols[i%cols.length];
-    s.style.setProperty('--dx',(Math.random()*220-110).toFixed(0)+'px');
-    s.style.setProperty('--rot',(Math.random()*680-340).toFixed(0)+'deg');
-    s.style.animationDelay=(Math.random()*120).toFixed(0)+'ms';
+    s.style.setProperty('--dx',(Math.random()*160-80).toFixed(0)+'px');
+    s.style.animationDelay=(Math.random()*140).toFixed(0)+'ms';
     wrap.appendChild(s);
   }
   panel.appendChild(wrap);
-  setTimeout(()=>wrap.remove(),1600);
+  setTimeout(()=>wrap.remove(),1500);
 }
 /* Kurzer Dreiklang beim Abholen. Läuft nur nach einem Klick (Autoplay-Regel). */
 let dlAudio=null;
@@ -82,7 +81,8 @@ function dlSound(){
 function dlGain(root,r){
   return new Promise(done=>{
     const el=document.createElement('div');el.className='dl-gain';el.setAttribute('aria-live','polite');
-    el.innerHTML=`<b data-dl-count>+0</b><span>${t('Rubys')}</span><em>${t('Tag')} ${r.n||1}${r.milestone?` · ${t('Meilenstein')}`:''}</em>
+    el.innerHTML=`<b data-dl-count>+0</b><span>${t('Rubys')}</span><i></i>
+      <em>${t('Tag')} ${r.n||1}${r.milestone?` · ${t('Meilenstein')}`:''}</em>
       ${r.plus_days?`<small>+${r.plus_days} ${t('Tage')} AntWars +</small>`:''}`;
     root.appendChild(el);
     const out=el.querySelector('[data-dl-count]'),total=Math.max(0,+(r.rubys||0)),start=performance.now();
@@ -90,7 +90,7 @@ function dlGain(root,r){
       const k=Math.min(1,(now-start)/900),e=1-Math.pow(1-k,3);
       out.textContent='+'+num(Math.round(total*e));
       if(k<1)requestAnimationFrame(step);
-      else setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();done()},160)},300);
+      else setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();done()},180)},320);
     };
     requestAnimationFrame(step);
   });
@@ -102,20 +102,18 @@ function dlCountdown(){
   return p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60);
 }
 const DL={timer:0,busy:false};
-const DL_ART=`<svg class="dl-art" viewBox="0 0 124 144" aria-hidden="true">
-  <path class="dl-art-out" d="M62 8c5 17 31 29 31 63a31 31 0 0 1-62 0c0-14 7-22 14-28 0 13 6 20 12 20 0-20-7-33 5-55z"/>
-  <path class="dl-art-in" d="M62 66c4 9 15 16 15 30a15 15 0 0 1-30 0c0-7 4-10 7-14 0 7 4 10 8 10 0-10-4-17 0-26z"/>
-</svg>`;
 const dlRewardTxt=r=>`${num(r.rubys)} ${t('Rubys')}${r.plus?` · ${r.plus} ${t('Tage')} AntWars +`:''}`;
 
 S.streak=()=>{
   const p=AW.profile||{},info=dlInfo(),prog=dlProgress(info),rw=streakReward(info.at);
-  const week=dlWeek(info).map(d=>`<li class="dl-day ${d.done?'done':''} ${d.today?'today':''} ${d.future?'future':''}">
-      <b>${t(d.label)}</b><i>${d.done?ico('check'):d.today?ico('flame'):''}</i></li>`).join('');
-  const miles=STREAK_MILESTONES.map(m=>{
+  const span=STREAK_MILESTONES[STREAK_MILESTONES.length-1].day;
+  const base=Math.min(span,prog.base);
+  const week=dlWeek(info).map(d=>`<li class="dl-day${d.done?' done':''}${d.today?' today':''}${d.future?' future':''}"${d.today?' aria-current="date"':''}>
+      <b>${t(d.label)}</b><i>${d.done?ico('check'):''}</i></li>`).join('');
+  const marks=STREAK_MILESTONES.map(m=>{
     const done=prog.base>=m.day,cur=!!prog.next&&prog.next.day===m.day;
-    return `<li class="dl-mile ${done?'done':''} ${cur?'cur':''}" ${cur?'aria-current="step"':''}>
-      <b>${t('Tag')} ${m.day}</b><span>+${num(m.rubys)} ${ico('ruby')}</span>${m.plus?`<small>+${m.plus} ${t('Tage')} +</small>`:''}</li>`;
+    return `<li class="dl-mk${done?' done':''}${cur?' cur':''}" style="left:calc(10px + (100% - 20px)*${(m.day/span).toFixed(4)})"${cur?' aria-current="step"':''}>
+      <b>${m.day}</b><i></i>${cur?`<span>+${num(m.rubys)}</span>`:''}</li>`;
   }).join('');
   const lead=info.claimed?t('Für heute abgeholt. Morgen geht es weiter.')
     :info.repairAvailable?t('Ein Tag fehlt. Stelle ihn wieder her und hol dann die Belohnung.')
@@ -124,40 +122,40 @@ S.streak=()=>{
     :info.alive?t('Deine Serie läuft. Hol dir die Belohnung für heute.')
     :t('Deine Serie ist unterbrochen. Heute startet sie neu.');
   const action=info.claimed
-    ?`<div class="dl-done"><span class="dl-ok">${ico('check')}</span><div><b>${t('Für heute abgeholt')}</b><span>${t('Nächster Tag in')} <span class="dl-timer" data-dl-timer>--:--:--</span></span></div></div>`
+    ?`<div class="dl-state ok"><span class="ic">${ico('check')}</span><div><b>${t('Für heute abgeholt')}</b><span>${t('Nächster Tag in')} <span class="dl-timer" data-dl-timer>--:--:--</span></span></div></div>`
     :info.played
-    ?`<button class="dl-claim" data-dl-claim type="button"><i class="dl-claim-in"><span>${info.alive?t('Heute abholen'):t('Neu starten')}</span><b>+${dlRewardTxt(rw)}</b></i></button>`
-    :`<div class="dl-lock"><span class="dl-locki">${ico('lock')}</span><div><b>${t('Heute noch keine Partie')}</b><span>${t('Spiele eine Partie, dann kannst du die Belohnung abholen.')}</span></div></div>`;
+    ?`<button class="dl-claim" data-dl-claim type="button"><span class="dl-claim-in"><span>${info.alive?t('Heute abholen'):t('Neu starten')}</span><b>+${num(rw.rubys)} ${t('Rubys')}${rw.plus?`<small>${rw.plus} ${t('Tage')} AntWars +</small>`:''}</b></span></button>`
+    :`<div class="dl-state"><span class="ic">${ico('lock')}</span><div><b>${t('Heute noch keine Partie')}</b><span>${t('Spiele eine Partie, dann kannst du die Belohnung abholen.')}</span></div></div>`;
   const protect=info.repairAvailable
-    ?`<div class="dl-protrow"><span class="dl-proti">${ico('shield')}</span><div><b>${t('Streak-Schutz')}</b><span>${t('Einmal pro Monat. Der verpasste Tag zählt wieder zur Serie, ohne Belohnung.')}</span></div></div>
+    ?`<div class="dl-protrow avail"><span class="dl-proti">${ico('shield')}</span><div><b>${t('Streak-Schutz')}</b><span>${t('Einmal pro Monat. Der verpasste Tag zählt wieder zur Serie, ohne Belohnung.')}</span></div></div>
       <button class="dl-fix" data-dl-repair type="button">${ico('shield')} ${t('Verpassten Tag wiederherstellen')}</button>`
     :`<div class="dl-protrow"><span class="dl-proti">${ico('shield')}</span><div><b>${t('Streak-Schutz')}</b><span>${info.repairUsed?t('Diesen Monat verbraucht. Ab dem 1. wieder verfügbar.'):t('Verfügbar – rettet einmal pro Monat einen verpassten Tag.')}</span></div></div>`;
   return shell(t('Daily Streak'),{narrow:true,right:`<span class="qx-ruby">${ico('ruby')} ${num(p.rubys||0)}</span>`},`
   <div class="dl">
-    <header class="dl-hero">
-      <div class="dl-herotext"><b>${num(info.current)}</b><span>${t('Tage in Folge')}</span></div>
-      ${DL_ART}
+    <header class="dl-head">
+      <p class="dl-k">${t('Tage in Folge')}</p>
+      <div class="dl-row">
+        <p class="dl-n">${num(info.current)}</p>
+        <span class="dl-flame" aria-hidden="true">${ico('flame')}</span>
+      </div>
     </header>
     <p class="dl-lead">${lead}</p>
+    <div class="dl-act">${action}</div>
     <section class="dl-sec">
-      <div class="dl-sh"><h3>${t('Nächster Meilenstein')}</h3><span>${prog.next?`${t('Tag')} ${prog.next.day}`:t('Alle Meilensteine erreicht')}</span></div>
-      <div class="dl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${prog.pct}"><i style="width:${prog.pct}%"></i></div>
+      <div class="dl-sh"><h3>${t('Diese Woche')}</h3><span>${info.alive?`${t('Tag')} ${info.n}`:t('Neue Serie')}</span></div>
+      <ol class="dl-week">${week}</ol>
+    </section>
+    <section class="dl-sec">
+      <div class="dl-sh"><h3>${t('Meilensteine')}</h3><span>${prog.next?`${t('Tag')} ${prog.next.day}`:t('Alle Meilensteine erreicht')}</span></div>
+      <div class="dl-track" role="progressbar" aria-valuemin="0" aria-valuemax="${span}" aria-valuenow="${base}" aria-label="${t('Meilensteine')}">
+        <div class="dl-rail"><i style="width:${(base/span*100).toFixed(1)}%"></i></div>
+        <ol class="dl-marks">${marks}</ol>
+      </div>
       <p class="dl-rest">${prog.next?`${prog.daysLeft} ${t(prog.daysLeft===1?'Tag':'Tage')} ${t('übrig')} · +${dlRewardTxt(prog.next)}`
         :t('Du hast alle Meilensteine erreicht. Jeder weitere Tag gibt weiter Rubys.')}</p>
     </section>
-    <section class="dl-sec">
-      <div class="dl-sh"><h3>${t('Diese Woche')}</h3><span>${info.alive?`${t('Tag')} ${info.n}`:t('Neue Serie')}</span></div>
-      <ol class="dl-days">${week}</ol>
-    </section>
-    <section class="dl-sec">
-      <div class="dl-sh"><h3>${t('Meilensteine')}</h3><span>${t('Große Belohnungen')}</span></div>
-      <ol class="dl-miles">${miles}</ol>
-    </section>
     <section class="dl-sec">${protect}</section>
-    <div class="dl-foot">
-      ${action}
-      <p class="dl-note">${ico('info')} ${t('Jeden Tag abholen hält die Serie am Laufen. Ein verpasster Tag startet wieder bei 1.')}</p>
-    </div>
+    <p class="dl-note">${ico('info')} ${t('Jeden Tag abholen hält die Serie am Laufen. Ein verpasster Tag startet wieder bei 1.')}</p>
   </div>`);
 };
 S.streak.bind=p=>{
